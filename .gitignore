@@ -1,0 +1,35 @@
+# ---- macOS ----
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# ---- Claude Code (local, machine-specific permissions) ----
+.claude/settings.local.json
+
+# ---- Java build output ----
+# (java File.java runs without writing these, but javac / IDEs do)
+*.class
+out/
+bin/
+target/
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# ---- Editors / IDEs ----
+.idea/
+*.iml
+.vscode/
+*.swp
+*~
+
+# ---- Personal scratch folders (uncomment to keep them off GitHub) ----
+z_test_file/
+basic_python_ops/
+z_claude_suggestions/
+archive_prompt

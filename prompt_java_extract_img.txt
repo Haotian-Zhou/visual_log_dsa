@@ -1,0 +1,445 @@
+Given the attached LeetCode solution screenshot (the code may be written in Python, Java, C++, or any other language), please do the following:
+
+1. **Identify the language and extract the code**
+
+   * Extract the code exactly as shown in the image.
+   * Fix only obvious OCR mistakes, such as missing characters, indentation, or syntax errors caused by OCR.
+   * Do not rewrite, refactor, optimize, or change the algorithm.
+
+2. **Produce a runnable Java solution**
+
+   * If the screenshot is already Java: use the extracted code as the solution. Only add comments, print statements, and the file structure described in step 8.
+   * If the screenshot is in another language: translate it to Java statement by statement, keeping the same algorithm, approach, control flow, and time/space complexity. Map each data structure to its closest Java equivalent.
+   * I am preparing for Java coding interviews, so the Java must be idiomatic, interview-quality Java.
+   * **Style preference: explicit over compact.** Write step-by-step Java using the basic collection methods (`get`, `put`, `getOrDefault`, `containsKey`, `remove`, `add`, `offer`, `poll`, `peek`, `push`, `pop`) and plain `for` loops. Avoid compact functional shortcuts: no `merge`, `compute`, `computeIfAbsent`, `computeIfPresent`, `forEach` with a lambda, streams, method references (`Integer::sum`, `Arrays::toString`), `Comparator.comparing...` chains, or `var`. Lambdas are allowed only for comparators, where Java has no simpler option. When a shorter built-in alternative exists, you may name it in a `// Java note:` comment so I learn it (for example `// Java note: same as count.merge(task, 1, Integer::sum)`), but the code itself uses the explicit form.
+   * **Keep the original names.** Use the original variable names (`l`, `r`, `res`, `threeSum`, ...), even when a local variable has the same name as the method, so every Java line can be matched to the Python version. If a name clash looks surprising, explain it in a `// Java note:`.
+   * **Show the original line when the Java looks different.** When a Java line has a different shape from the original line (enumerate, tuple assignment, slicing, comprehensions, ...), put the original in a `// Python:` comment directly above it, e.g. `// Python: l, r = i + 1, len(nums) - 1`. Lines that translate one-to-one do not need one.
+   * Follow these mappings:
+     * dict → `HashMap`. `d.get(k, default)` → `map.getOrDefault(k, default)`. `k in d` → `map.containsKey(k)`.
+     * Counting (`Counter`, `defaultdict(int)`, `d[k] = d.get(k, 0) + 1`) → a `HashMap<..., Integer>` filled with a plain for loop using:
+       `map.put(k, map.getOrDefault(k, 0) + 1);`
+     * Decrementing a count → `map.put(k, map.get(k) - 1);`. Removing a key when its count reaches zero → `if (map.get(k) == 0) { map.remove(k); }`.
+     * `defaultdict(list)` →
+       ```java
+       if (!map.containsKey(k)) {
+           map.put(k, new ArrayList<>());
+       }
+       map.get(k).add(v);
+       ```
+     * Iterating dict items → `for (Map.Entry<K, V> entry : map.entrySet())` with `entry.getKey()` / `entry.getValue()`. Keys or values only → `map.keySet()` / `map.values()`.
+     * set → `HashSet`.
+     * list used as a stack → `Deque<...> stack = new ArrayDeque<>();` with `push/pop/peek`. `deque` used as a queue → `Queue<...> q = new ArrayDeque<>();` with `offer/poll/peek`. `deque` used at both ends (`appendleft`, `pop` from the right, etc.) → `Deque<...> dq = new ArrayDeque<>();` with `offerFirst/offerLast/pollFirst/pollLast/peekFirst/peekLast`. Never use `Stack` or `Vector`. Exception: if the original puts `None`/`null` into the queue (for example, BFS that enqueues null tree children), use `LinkedList`, because `ArrayDeque` rejects null.
+     * `heapq` → `PriorityQueue` with `offer/poll/peek`. Tuple entries → `int[]` (or `long[]`) with a comparator that compares fields in the same order Python would compare the tuple.
+     * Comparators: always use `Integer.compare` / `Long.compare`, never `a - b` (it can overflow). Write them as explicit lambdas, e.g. `(a, b) -> Integer.compare(a[0], b[0])`. For more than one field, use a block lambda with an `if` instead of `Comparator.comparingInt(...).thenComparingInt(...)`:
+       ```java
+       (a, b) -> {
+           if (a[0] != b[0]) {
+               return Integer.compare(a[0], b[0]);
+           }
+           return Integer.compare(a[1], b[1]);
+       }
+       ```
+     * Max-heap built by negating values in Python → keep the values positive and use `new PriorityQueue<>(Collections.reverseOrder())` for single numbers, or a comparator with the arguments swapped (e.g. `(a, b) -> Integer.compare(b[0], a[0])`) for arrays, plus a comment noting the original negated values.
+     * `heapq.heapify(list)` → for a natural-order min heap, `new PriorityQueue<>(list)` (this builds the heap in O(n), like `heapify`). When a comparator is needed, create the empty `PriorityQueue` and `offer` each element in a plain for loop, with a `// Java note:` that Java has no heapify that takes a comparator.
+     * Python ints never overflow: use `int` where values fit the problem constraints, and `long` where intermediate results can exceed int range (sums, products, large constants). When `int` is safe, name the constraint that makes it safe in a `// Java note:` (e.g. `// Java note: values are between -10^5 and 10^5, so the sum fits in an int`). `float('inf')` → `Integer.MAX_VALUE` / `Long.MAX_VALUE`, and never add to them.
+     * Python `//` and `%` round toward negative infinity, while Java `/` and `%` truncate toward zero. When operands can be negative, use `Math.floorDiv` / `Math.floorMod` to keep the original behaviour. Python `int(a / b)` maps to Java `a / b`.
+     * Negative indexing `a[-1]` → `a[a.length - 1]` or `list.get(list.size() - 1)`. Slicing → `Arrays.copyOfRange`, `subList` (wrap in `new ArrayList<>(...)` if it will be modified), or `substring`.
+     * Tuples used as dict keys or set members → a `String` key that joins the parts with a separator, e.g. `String key = r + "," + c;`. Wrap expression parts in parentheses for readability, e.g. `(r / 3) + "," + (c / 3)`. Always include the separator: without it, different tuples can produce the same text (`(1, 23)` and `(12, 3)` would both become `"123"`). When the same key is used more than once or printed, build it once in a local variable and reuse it. Do not create a `record` or custom key class. Instead, put exactly one short comment line directly above the line that first builds the String key, naming the record alternative, and do not mention records anywhere else:
+       ```java
+       // Java note: a record key also works, e.g. record SquareKey(int r, int c) {}
+       String squareKey = (r / 3) + "," + (c / 3);
+       ```
+       Use a `record` only if a String key cannot do the job, e.g. the code must read the tuple's parts back out of the keys. Never use `int[]` as a HashMap key or HashSet element, because arrays compare by reference.
+     * Never compare two boxed `Integer` / `Long` values with `==`; use `.equals()` or unbox to `int` first. Comparing a boxed value with an `int` (e.g. `map.get(k) == 0`) is fine, because Java unboxes it.
+     * Strings built in loops → `StringBuilder`. `ord(c) - ord('a')` → `c - 'a'`.
+     * `sum(...)`, `max(list)`, `min(list)` over a whole array or list → a plain for loop, not `Arrays.stream(...).sum()`. `max(a, b)` → `Math.max(a, b)`.
+     * Converting a `List<Integer>` to `int[]` (or similar) → create the array and fill it with a plain for loop, not streams.
+     * Result lists: `List[List[int]]` → `List<List<Integer>>`, with a `// Java note:` that collections hold `Integer`, not `int`. `res.append([a, b, c])` → `res.add(Arrays.asList(a, b, c))`, with a `// Java note:` that `Arrays.asList` returns a fixed-size list and `List.of(...)` also works. A copy of a list that keeps changing (`path.copy()`, `path[:]`, `list(path)` in backtracking) → `res.add(new ArrayList<>(path))`, because adding `path` itself stores a reference to a list that keeps changing.
+     * `nums.sort()` → `Arrays.sort(nums)`, with a `// Java note:` that it sorts in place, so the caller's array changes too. `sorted(nums)` with no key → copy first with `Arrays.copyOf(nums, nums.length)`, then sort the copy.
+     * `sorted(..., key=...)` / `.sort(key=...)` → `Collections.sort(list)`, `list.sort(comparator)`, or `Arrays.sort(arr, comparator)`, with an explicit comparator lambda as above. `int[]` cannot take a comparator, so use `Integer[]`, `int[][]`, or a `List` as needed.
+     * `for i, x in enumerate(nums)` → `for (int i = 0; i < nums.length; i++)` with `int x = nums[i];` as the first line of the body. `len(...)` → `arr.length`, `list.size()`, or `s.length()`.
+     * Tuple assignment of independent values (`l, r = i + 1, len(nums) - 1`) → one declaration per line. When the right side reads a variable that is being reassigned (`a, b = b, a + b`, `nums[i], nums[j] = nums[j], nums[i]`), save the old value in a temp variable first, because Java assigns one variable at a time.
+     * Nested functions → private helper methods. `nonlocal` / closure variables → private fields of the class (reset them at the start of the public method so repeated calls on the same object stay independent) or helper-method parameters.
+     * Always write full types (e.g. `Map<Character, Integer> count = new HashMap<>();`), never `var`. Always use braces `{}` for `if` / `for` / `while` bodies, even one-line ones.
+   * The Java code must compile and run on Java 17 or newer, using only the standard library.
+
+3. **Add beginner-friendly comments**
+
+   * At the top of `Solution`, add a comment with the LeetCode number and title and a one-line problem statement, e.g.:
+     ```java
+     // LeetCode 15. 3Sum
+     // Find all unique triplets [a, b, c] in nums where a + b + c == 0.
+     ```
+   * Add clear comments throughout the code.
+   * Explain the purpose of each major step and important piece of logic.
+   * Keep comments simple and beginner-friendly.
+   * Explain *why* the code is doing something when that would help with understanding.
+   * Where Java needs something Python does not (overflow handling, `getOrDefault`, `ArrayDeque` instead of `Stack`, comparator syntax, `.equals()` on Integer, `StringBuilder`, etc.), add a short `// Java note:` comment explaining why.
+   * A `// Java note:` may also name the shorter built-in alternative to an explicit line (for example `merge`, `computeIfAbsent`, `addAll`, `Comparator.comparingInt`, streams), so I recognise it when I see it elsewhere. The code itself still uses the explicit form.
+   * Use `// Java note:` only for points about Java itself (types, boxing, overflow, library behaviour, differences from Python). Points about the algorithm go in plain comments.
+   * Add Java notes only where they genuinely help; do not annotate every line.
+   * **Original-code quirks:** when the original differs from the form usually seen in interviews (e.g. a condition order that relies on an invariant, such as checking `nums[l] == nums[l - 1]` before `l < r`), or leaves out a step a reader might expect (e.g. only `l` skips duplicates, not `r`), keep the code exactly as it is and add a comment explaining why it is still correct. You may show the common interview form in the comment, but never change the code to it.
+
+4. **Keep the original algorithm unchanged**
+
+   * Do NOT change the algorithm, approach, control flow, or complexity.
+   * Do NOT optimize the solution.
+   * Do NOT introduce a different solution.
+   * Only improve readability with comments, spacing, formatting, and debugging/visualization `System.out.println()` statements, including the print-only `else` branches, print-only loop-exit explanations, print-only variables, and named inline objects described in step 5.
+
+5. **Add simple visualization/debugging output**
+
+   Add `System.out.println()` statements so that when I run the file, I can follow the original algorithm step by step and match every log line to a line of code.
+
+   **Important:** The visualization must expose the existing algorithm's behavior. It must NOT implement a second version of the algorithm.
+
+   **Log format** (this is the format I review by hand, so follow it closely):
+
+   * **Start:** before the main loop, print the inputs and the initial state of the main data structures.
+   * **Iteration header:** begin each iteration of the main loop with a blank line and a header built from the loop's own variable, e.g. `"\n=== time " + time + " ==="` or `"\n=== i = " + i + " ==="`. Then print the main data structures as they are before anything changes in this iteration.
+   * **Nested loops:** the outer loop gets the `===` header above. An inner loop that takes one step per pass (e.g. `while (l < r)`) gets a `---` header with no blank line before it, showing the pointers and the values they point to, e.g. `"--- l = 1 (nums[l] = -1), r = 6 (nums[r] = 2) ---"`. A short inner loop without a header (e.g. a duplicate-skipping `while`) echoes its condition as code at the start of each pass, like a branch echo.
+   * **Code echo for every change:** after each statement that changes a main data structure (`poll`, `offer`, `push`, `pop`, `put`, `remove`, `add`, `Arrays.sort`, ...) or moves a pointer or index the algorithm depends on (`int l = i + 1`, `l++`, `r--`, `lo = mid + 1`, ...), print three things in this order:
+     1. the statement as it appears in the code, with no indent, e.g. `System.out.println("maxHeap.poll()");`. For an inline object that was stored in a local variable so it can be printed (see below), echo the original one-line form from the comment, since that is the line in the original solution.
+     2. a plain-English explanation, indented two spaces, e.g. `"  picked the task with the most copies left (3) -> ran 1 copy -> 2 copies left"`
+     3. the updated structure (`printHeap(...)`, `printQueue(...)`, or the map/set/array), or, for a pointer move, the moved pointer as before -> after next to the other pointer's current value, e.g. `"  l: 3 -> 4, r = 6"`
+   * **Values that decide a branch:** when a line computes the value the next `if` tests (a sum, `mid`, a window length), echo the line as code and then show the arithmetic with the actual values, e.g. `int threeSum = a + nums[l] + nums[r]` followed by `"  -2 + 0 + 2 = 0"`.
+   * **Branch echo:** when entering an important `if` or `else`, first print the condition that holds, written as code with no indent, e.g. `"cnt != 0"` in the `if` and `"cnt == 0"` in the `else`.
+   * **Print-only `else` branches:** for each important `if` without an `else`, add an `else` that only prints why the condition is false. If it can be false for more than one reason (e.g. `!q.isEmpty() && q.peek()[1] == time`), use a nested print-only `if` / `else` that explains each case separately, e.g. `"  cooldown queue is empty -> nothing to bring back"` vs `"  front of queue [2, 3] is still cooling down -> cooldown ends at time 3 (2 more unit(s))"`. These branches contain only prints and comments, never solution logic.
+   * **`continue`, `break`, early `return`:** nothing after these statements runs, so print the statement as code (e.g. `"continue"`) just before it, together with anything the rest of the iteration would have printed (such as the end-of-iteration state).
+   * **Why a loop ended:** after each important `while` loop, add print-only code that prints the condition that ended it (the opposite of the loop condition) as code, then an explanation, e.g. `"l >= r"` and `"  pointers met -> no pairs left for a = -2"`. If the loop condition has more than one part (e.g. `nums[l] == nums[l - 1] && l < r`), use a print-only `if` / `else` that explains each way the loop can end. Like print-only `else` branches, this code contains only prints and comments.
+   * **Before → after:** when a value changes, show both, e.g. `"(3) -> ran 1 copy -> 2 copies left"`. Rebuild the "before" value from existing variables (e.g. `cnt + 1`, `l - 1`) rather than adding new variables.
+   * **Name inline objects so they can be printed:** when an object is created inside a call, such as `q.offer(new int[]{cnt, time + n});`, store it in a local variable first, keep the original one-line form as a comment directly above, and print the variable with `Arrays.toString`. This must not change what is stored or the order of operations. The code echo prints the original one-line form, as described above.
+   * **Print-only variables:** a local variable used only for printing is allowed when it has a `// Print-only:` comment and the solution logic never reads it. For index or pointer problems (two pointers, binary search, sliding window), build an index-labelled view of the array, e.g. `[0]=-2  [1]=-1  [2]=-1`, with a `StringBuilder` and a plain for loop after the last change to the array's order (e.g. right after sorting), and print it in each iteration header so `l` / `r` / `mid` can be read off directly. If the array changes during the algorithm, print it with `Arrays.toString` after each change instead.
+   * **End of iteration:** print the main data structures again at the end of each iteration.
+   * **End:** print the final answer with a one-line explanation before returning.
+   * Don't build optional text with a ternary that appends an empty string (`+ (x ? "" : " ...")`); use separate prints in `if` / `else` branches instead.
+   * Labels name what the structure holds, e.g. `cooldown queue [cnt, idleTime]` or `res (triplets found)`.
+
+   Example of this format (LeetCode 621, Task Scheduler):
+
+   ```java
+   int cnt = maxHeap.poll() - 1;
+   System.out.println("maxHeap.poll()");
+   System.out.println("  picked the task with the most copies left (" + (cnt + 1)
+           + ") -> ran 1 copy -> " + cnt + " copies left");
+   printHeap(maxHeap);
+
+   if (cnt != 0) {
+       System.out.println("cnt != 0");
+       // q.offer(new int[]{cnt, time + n});
+       int[] entry = new int[]{cnt, time + n};
+       q.offer(entry);
+       System.out.println("q.offer(new int[]{cnt, time + n})");
+       System.out.println("  still has copies left -> added [cnt, idleTime] = "
+               + Arrays.toString(entry) + " to cooldown queue");
+       printQueue("cooldown queue [cnt, idleTime]", q);
+   } else {
+       // Print-only: explain why this task is not added to the cooldown queue
+       System.out.println("cnt == 0");
+       System.out.println("  no copies left -> task finished, no cooldown needed");
+   }
+   ```
+
+   **Where print code goes:**
+
+   * For simple problems involving arrays, strings, sets, hash maps, counters, pointers, sliding windows, etc.:
+     * Add the print statements directly inside the original method.
+     * Do NOT create a separate visualization/helper method just for printing.
+   * For problems involving structures that are difficult to visualize directly, such as:
+     * nested arrays / matrices / boards
+     * trees
+     * heaps
+     * graphs
+     * linked lists
+     * queues / stacks / deques of arrays
+     * other complex data structures
+
+     a small `static` print-only helper method is allowed **only when it genuinely makes the data structure or algorithm state easier to visualize**.
+   * Do not create helper methods unnecessarily.
+   * Do not create a helper method that duplicates the algorithm.
+   * Visualization helpers should only print/display state; they must not perform the solution logic.
+   * Print arrays with `Arrays.toString(...)` and 2D arrays with `Arrays.deepToString(...)`, never the raw array (which prints something like `[I@1b6d3586`).
+   * Print code follows the same explicit style as step 2: no streams or method references.
+   * For recursion/backtracking, indent prints using state that already exists (such as the current path length). Do not add parameters just for printing.
+
+   Useful visualization output may include things such as:
+
+   * current index or pointer
+   * current value
+   * current window
+   * current `left` / `right` pointers
+   * current set/map contents
+   * current count or result
+   * why a condition is true or false
+   * when a value is added or removed
+   * when the current best answer changes
+   * for a matrix/board, a readable representation of the current board
+   * for trees/heaps/graphs, a readable representation of the relevant structure/state
+
+   Keep the output useful and readable. Do not print every variable if it does not help explain the algorithm.
+
+   **Heap helpers:** when the solution uses a heap, add exactly these two helper methods as static methods of the outer public class and call `printHeap(pq)` with the PriorityQueue (or a List laid out as a heap):
+
+```java
+    // Print-only helper: shows the heap as a list and as a binary tree.
+    // It does NOT take part in the solution logic; it only displays the state.
+    // Iterating a PriorityQueue follows its internal array order, which is
+    // exactly the heap layout (index 0 = root, children of i at 2i+1 and 2i+2).
+    static void printHeap(Collection<?> heap) {
+        if (heap.isEmpty()) {
+            System.out.println("(empty heap)");
+            return;
+        }
+
+        // Turn every element into text (array elements need Arrays.toString)
+        List<String> values = new ArrayList<>();
+        for (Object x : heap) {
+            if (x instanceof int[]) {
+                values.add(Arrays.toString((int[]) x));
+            } else if (x instanceof Object[]) {
+                values.add(Arrays.deepToString((Object[]) x));
+            } else {
+                values.add(String.valueOf(x));
+            }
+        }
+        System.out.println("heap as list: " + values);
+
+        // Split the list into tree levels: 1 node, then 2, then 4, ...
+        int n = values.size();
+        List<List<String>> levels = new ArrayList<>();
+        int start = 0;
+        int count = 1;
+        while (start < n) {
+            levels.add(values.subList(start, Math.min(start + count, n)));
+            start += count;
+            count *= 2;
+        }
+
+        // Every value is printed inside a cell of the same width
+        int cell = 0;
+        for (String v : values) {
+            cell = Math.max(cell, v.length());
+        }
+        cell += 2;
+
+        // Print each level, centring each parent above its two children
+        int depth = levels.size();
+        for (int levelIndex = 0; levelIndex < depth; levelIndex++) {
+            int indent = ((1 << (depth - levelIndex - 1)) - 1) * cell;
+            int spacing = ((1 << (depth - levelIndex)) - 1) * cell;
+
+            StringBuilder line = new StringBuilder(" ".repeat(indent));
+            List<String> nodes = levels.get(levelIndex);
+            for (int i = 0; i < nodes.size(); i++) {
+                line.append(center(nodes.get(i), cell));
+                if (i < nodes.size() - 1) {
+                    line.append(" ".repeat(spacing));
+                }
+            }
+            System.out.println(line);
+        }
+    }
+
+    // Print-only helper used by printHeap: centres text inside a fixed-width cell.
+    static String center(String s, int width) {
+        int total = Math.max(0, width - s.length());
+        int left = total / 2;
+        return " ".repeat(left) + s + " ".repeat(total - left);
+    }
+```
+
+   **Queue helper:** when the solution uses a queue, stack, or deque that holds `int[]` entries, add exactly this helper as a static method of the outer public class, next to `printHeap` if there is one. It prints the elements in iteration order: front first for a queue, top first for a stack. Pass a plain label with no leading spaces and no trailing colon, because the helper adds both, e.g. `printQueue("cooldown queue [cnt, idleTime]", q);`.
+
+```java
+    // Print-only helper: shows a queue of int[] entries, front of the queue first.
+    // It does NOT take part in the solution logic; it only displays the state.
+    static void printQueue(String label, Collection<int[]> queue) {
+        List<String> items = new ArrayList<>();
+        for (int[] item : queue) {
+            items.add(Arrays.toString(item));
+        }
+        System.out.println("  " + label + ": " + items);
+    }
+```
+
+6. **Include a Python version in a comment**
+
+   Right above `public static void main`, add a block comment (`/* ... */`) containing a Python version of the same algorithm:
+
+   * If the screenshot is Python: the extracted original code (with only OCR fixes).
+   * If the screenshot is another language: a faithful Python translation of the exact same algorithm.
+   * Format:
+     /*
+     # Python Solution
+     class Solution:
+         # exact same logic in Python
+     */
+   * Keep it completely clean plain-text code with NO additional comments, imports, or test cases.
+   * Include only `# Python Solution` as the single comment line at the top of the Python code.
+
+7. **Generate ready-to-run test cases**
+
+   Add several test cases inside `main` using this simple format.
+
+   Do NOT use:
+
+   * loops to execute the tests
+   * helper methods for executing tests
+   * test frameworks (JUnit, etc.)
+   * complex test harnesses
+
+   Each test prints a full step-by-step trace, so:
+
+   * Make Test 1 a small input that goes through as many branches as possible (including the print-only `else` branches and every way each loop can end), and leave only Test 1 active.
+   * Above Test 1, add a comment listing the branches it reaches, e.g. `// Test 1 hits every branch: i == 0, duplicate a skipped, threeSum > 0, threeSum < 0, threeSum == 0, ...`. If a branch cannot be reached with a small input, say which one.
+   * Write the remaining tests out in full but comment them out, so one run prints one readable trace and I can uncomment the others when I need them.
+   * Above any test that checks a specific edge case, add a one-line comment saying what it checks. In a commented-out test, comment out that line too, so it starts with `// //`.
+   * Inputs outside LeetCode's constraints (e.g. an empty array) are allowed only when the code still handles them; label them `Outside LeetCode's constraints (...)`.
+   * Work out each expected output by tracing this code, and write it in the order this code returns it, even when LeetCode accepts any order.
+
+   Use one `Solution` object and direct individual test calls like:
+
+```java
+    public static void main(String[] args) {
+        Solution solution = new Solution();
+
+        // Test 1 hits every branch: <list the branches this input goes through>
+        int[] nums1 = {3, 4, 5, 1, 2};
+        System.out.println("Test 1: " + solution.findMin(nums1));    // 1
+        System.out.println("-----------------");
+
+        // int[] nums2 = {4, 5, 6, 7, 0, 1, 2};
+        // System.out.println("Test 2: " + solution.findMin(nums2));    // 0
+        // System.out.println("-----------------");
+
+        // // Not rotated: the minimum is the first value
+        // int[] nums3 = {11, 13, 15, 17};
+        // System.out.println("Test 3: " + solution.findMin(nums3));    // 11
+        // System.out.println("-----------------");
+    }
+```
+
+   * Put the expected output in a `//` comment at the end of each test line.
+   * Print array results with `Arrays.toString` / `Arrays.deepToString`. Lists, maps, numbers, booleans, and strings can be printed directly.
+   * For linked-list and tree problems, these small helpers are allowed (inputs only, or print-only): `buildList(int... vals)`, `buildTree(Integer... levelOrder)` (level order, `null` for missing nodes, like LeetCode), `listToString(ListNode head)`, and `treeToString(TreeNode root)` (level order). They must not contain any solution logic.
+   * For design problems (LRUCache, MinStack, Trie, etc.), create a new object per test and call its methods in the same order as the LeetCode example, printing each return value.
+
+8. **File structure: runnable with one command**
+
+   The file must run with a single command, `java <FileName>.java` (no separate `javac` step), so:
+
+   * Everything goes in one file with exactly one top-level class: `public class <FileName>`, where the class name equals the file name.
+   * Everything else (`Solution`, `ListNode`, `TreeNode`, `Node`, records, helper methods) is nested inside that public class as `static` members. Every problem has a class called `Solution`, so nesting prevents duplicate-class errors when many files sit in the same folder.
+   * The first line of the file is a comment with the run command: `// Run: java <FileName>.java`
+   * Then the imports. Always import everything the code uses: `import java.util.*;` plus anything else needed, so the file runs without me adding imports.
+   * Order inside the public class: print/build helpers (`printHeap`, `printQueue`, `center`, ...) → node classes and records → `Solution` → the Python comment block → `main`.
+   * If the solution uses `ListNode`, `TreeNode`, `Node`, or another LeetCode-provided class that is not shown, implement it to match LeetCode's definition.
+
+9. **Suggest a Java file name**
+
+   Use this convention: `Lc<problem_number>_<ProblemNameInPascalCase>.java`
+
+   Examples:
+
+   `Lc74_SearchA2DMatrix.java`
+   `Lc15_3Sum.java`
+   `Lc50_PowXN.java`
+
+   Remove punctuation from the problem name. If the problem number is clearly visible in the screenshot, use it. If it cannot be determined reliably, use `Lc_<ProblemNameInPascalCase>.java`. The public class name must match the file name exactly.
+
+10. **Response format**
+
+   Return the response in exactly this order:
+
+   **Suggested Java file name**
+
+   Then:
+
+   **Run command** (e.g. `java Lc153_FindMinimumInRotatedSortedArray.java`)
+
+   Then:
+
+   **Complete Java code**
+
+   Put the entire copy-paste-ready Java file in one code block. Do not add anything after the code block.
+
+11. **Most important constraint**
+
+   **Never change the original algorithm.**
+
+   The final Java code must represent the same solution shown in the screenshot.
+
+   You may only:
+
+   * fix obvious OCR/syntax mistakes
+   * translate to Java using the closest equivalent data structures and the explicit style rules in step 2
+   * improve formatting/indentation
+   * add beginner-friendly comments, `// Java note:` comments, and `// Python:` comments
+   * add useful `System.out.println()` statements for visualization, following the log format in step 5
+   * add print-only `else` branches, print-only loop-exit explanations, and print-only variables, and store an inline-created object in a local variable so it can be printed (step 5)
+   * add a small print-only visualization helper when a complex data structure genuinely benefits from one
+   * add the input-building/printing helpers allowed in step 7
+   * add ready-to-run test cases
+
+   Do NOT:
+
+   * optimize
+   * refactor the algorithm
+   * replace the approach
+   * "fix" an original quirk into the common interview form (explain it in a comment instead, as in step 3)
+   * change data structures beyond mapping them to their Java equivalents
+   * change time/space complexity
+   * introduce a different solution
+   * create unnecessary helper methods
+   * create a second implementation of the algorithm
+
+### Identify and explain classic algorithms/patterns
+
+The code comments should contain any explanation of the classic algorithm/pattern used. Do not provide a separate algorithm explanation after the code unless I explicitly ask for one.
+
+If the solution uses a well-known or classic algorithm, technique, pattern, or data-structure approach, identify it and briefly explain it in the code comments.
+
+Examples include:
+- Floyd's Cycle Detection (Tortoise and Hare)
+- Binary Search
+- Two Pointers
+- Sliding Window
+- Prefix Sum
+- Fast & Slow Pointers
+- Breadth-First Search (BFS)
+- Depth-First Search (DFS)
+- Backtracking
+- Dynamic Programming (DP)
+- Greedy Algorithm
+- Union-Find / Disjoint Set Union (DSU)
+- Monotonic Stack
+- Topological Sort
+- Dijkstra's Algorithm
+- Kadane's Algorithm
+- Merge Sort
+- Quick Sort
+- Divide and Conquer
+- Hashing / Hash Map lookup
+- Bit Manipulation
+
+When applicable, add a short beginner-friendly comment near the beginning of the relevant code explaining:
+
+1. The name of the classic algorithm/pattern.
+2. The main idea behind it.
+3. Why this problem can be solved using it.
+4. Time and space complexity, each with a short reason (e.g. `// Time: O(n^2): O(n log n) sort + an O(n) two-pointer scan for each of the n values of a`).
+5. If the problem reduces to a simpler classic problem, name it (e.g. `// 3Sum is Two Sum II (sorted input) repeated for every a`).
+
+For example, if the solution uses Floyd's Cycle Detection, include a comment such as:
+
+// Classic algorithm: Floyd's Cycle Detection (Tortoise and Hare).
+// The slow pointer moves one step while the fast pointer moves two steps.
+// Because the duplicate creates a cycle, the two pointers will eventually meet.
+// Time: O(n), Space: O(1): only two pointers are stored.
+
+Keep this explanation inside the code comments.
+
+Do NOT add a separate explanation after the code saying what algorithm was used if the same explanation is already included in the code comments.
+
+Do NOT change the algorithm or rewrite the solution just to make it fit a named algorithm.
+Only identify the algorithm/pattern that the provided solution is already using.

@@ -1,0 +1,273 @@
+Given the attached LeetCode solution screenshot, please do the following:
+
+1. **Extract the code**
+
+   * Extract the code exactly as shown in the image.
+   * Fix only obvious OCR mistakes, such as missing characters, indentation, or syntax errors caused by OCR.
+   * Do not rewrite, refactor, optimize, or change the algorithm.
+
+2. **Add beginner-friendly comments**
+
+   * Add clear comments throughout the code.
+   * Explain the purpose of each major step and important piece of logic.
+   * Keep comments simple and beginner-friendly.
+   * Explain *why* the code is doing something when that would help with understanding.
+
+3. **Keep the original algorithm unchanged**
+
+   * Do NOT change the algorithm, approach, data structures, control flow, or complexity.
+   * Do NOT optimize the solution.
+   * Do NOT introduce a different solution.
+   * Only improve readability with comments, spacing, formatting, and debugging/visualization `print()` statements.
+
+4. **Add simple visualization/debugging output**
+
+   Add helpful `print()` statements so that when I run a single test case, I can easily understand how the original algorithm works step-by-step.
+
+   **Important:** The visualization must expose the existing algorithm's behavior. It must NOT implement a second version of the algorithm.
+
+   Follow these rules:
+
+   * For simple problems involving arrays, strings, sets, hash maps, counters, pointers, sliding windows, etc.:
+
+     * Add the visualization `print()` statements directly inside the original function.
+     * Do NOT create a separate visualization/helper function just for printing.
+
+   * For problems involving structures that are difficult to visualize directly, such as:
+
+     * nested arrays / matrices / boards
+     * trees
+     * heaps
+     * graphs
+     * linked lists
+     * other complex data structures
+
+     a small helper function is allowed **only when it genuinely makes the data structure or algorithm state easier to visualize**.
+
+   * Do not create helper functions unnecessarily.
+
+   * Do not create a helper function that duplicates the algorithm.
+
+   * Visualization helpers should only print/display state; they should not perform the solution logic.
+
+   Useful visualization output may include things such as:
+
+   * current index or pointer
+   * current value
+   * current window
+   * current `left` / `right` pointers
+   * current set/dictionary contents
+   * current count or result
+   * why a condition is true or false
+   * when a value is added or removed
+   * when the current best answer changes
+   * for a matrix/board, a readable representation of the current board
+   * for trees/heaps/graphs, a readable representation of the relevant structure/state
+
+   Keep the output useful and readable. Do not print every variable if it does not help explain the algorithm.
+
+5. **Include a Java Translation**
+
+   Right above `if __name__ == "__main__":`, add a docstring comment block (`""" ... """`) containing an exact Java translation of the original Python algorithm.
+
+   * Format:
+     """
+     // Java Solution
+     class Solution {
+         // exact same logic translated to Java
+     }
+     """
+   * Keep it completely clean plain text code with NO additional comments or test cases.
+   * Include only `// Java Solution` as the single comment line at the top of the Java code.
+
+6. **Generate ready-to-run test cases**
+
+   Add several test cases at the bottom using this simple format.
+
+   Do NOT use:
+
+   * loops to execute the tests
+   * helper functions for executing tests
+   * additional classes
+   * complex test harnesses
+
+   Use direct individual test calls like:
+
+```python
+if __name__ == "__main__":
+    solution = Solution()
+
+    nums1 = [3, 4, 5, 1, 2]
+    print(f"Test 1: {solution.findMin(nums1)}")    # 1
+    print("-----------------")
+
+    nums2 = [4, 5, 6, 7, 0, 1, 2]
+    print(f"Test 2: {solution.findMin(nums2)}")    # 0
+    print("-----------------")
+
+    nums3 = [11, 13, 15, 17]
+    print(f"Test 3: {solution.findMin(nums3)}")    # 11
+    print("-----------------")
+
+7. **Suggest a Python file name**
+
+   Suggest a descriptive Python file name using this convention:
+
+   `lc_<problem_number>_<problem_name>.py`
+
+   Example:
+
+   `lc_74_search_a_2d_matrix.py`
+
+   If the problem number is clearly visible in the screenshot, use it.
+
+   If the problem number cannot be determined reliably, use:
+
+   `lc_<problem_name>.py`
+   
+8. **Response format**
+
+   Return the response in exactly this order:
+
+   **Suggested Python file name**
+
+   Then:
+
+   **Complete Python code**
+
+   Put the entire copy-paste-ready Python solution in one code block.
+
+9. **Most important constraint**
+
+   **Never change the original algorithm.**
+
+   The final code should represent the same solution shown in the screenshot.
+
+   You may only:
+
+   * fix obvious OCR/syntax mistakes
+   * improve formatting/indentation
+   * add beginner-friendly comments
+   * add useful `print()` statements for visualization
+   * add a small print-only visualization helper when a complex data structure genuinely benefits from one
+   * add ready-to-run test cases
+
+   Do NOT:
+
+   * optimize
+   * refactor the algorithm
+   * replace the approach
+   * change data structures
+   * change time/space complexity
+   * introduce a different solution
+   * create unnecessary helper functions
+   * create a second implementation of the algorithm
+
+10. make it immediately runnable, if it missing ListNode / TreeNode, implement it.
+
+11. Always import all necessary standard-library classes, types, modules, or other dependencies used by the solution (for example, from typing import List, from collections import deque, etc.) so the final Python code is immediately runnable without requiring me to add any missing imports manually.
+
+### Identify and explain classic algorithms/patterns
+
+The code comments should contain any explanation of the classic algorithm/pattern used. Do not provide a separate algorithm explanation after the code unless I explicitly ask for one.
+
+If the solution uses a well-known or classic algorithm, technique, pattern, or data-structure approach, identify it and briefly explain it in the code comments.
+
+Examples include:
+- Floyd's Cycle Detection (Tortoise and Hare)
+- Binary Search
+- Two Pointers
+- Sliding Window
+- Prefix Sum
+- Fast & Slow Pointers
+- Breadth-First Search (BFS)
+- Depth-First Search (DFS)
+- Backtracking
+- Dynamic Programming (DP)
+- Greedy Algorithm
+- Union-Find / Disjoint Set Union (DSU)
+- Monotonic Stack
+- Topological Sort
+- Dijkstra's Algorithm
+- Kadane's Algorithm
+- Merge Sort
+- Quick Sort
+- Divide and Conquer
+- Hashing / Hash Map lookup
+- Bit Manipulation
+
+When applicable, add a short beginner-friendly comment near the beginning of the relevant code explaining:
+
+1. The name of the classic algorithm/pattern.
+2. The main idea behind it.
+3. Why this problem can be solved using it.
+
+For example, if the solution uses Floyd's Cycle Detection, include a comment such as:
+
+# Classic algorithm: Floyd's Cycle Detection (Tortoise and Hare).
+# The slow pointer moves one step while the fast pointer moves two steps.
+# Because the duplicate creates a cycle, the two pointers will eventually meet.
+
+Keep this explanation inside the code comments.
+
+Do NOT add a separate explanation after the code saying what algorithm was used if the same explanation is already included in the code comments.
+
+Do NOT change the algorithm or rewrite the solution just to make it fit a named algorithm.
+Only identify the algorithm/pattern that the provided solution is already using.
+
+---
+in addition for 4. **Add simple visualization/debugging output**
+for heap, directly use and add to the top of the .py file
+```python
+# Print-only helper: shows the heap as a list and as a binary tree.
+# It does NOT take part in the solution logic; it only displays the state.
+def print_heap(heap: List[int]) -> None:
+    """
+    Print a Python heap list as a visual binary tree (print-only helper).
+
+    Example:
+        print_heap([1, 3, 2, 7, 6, 5, 4])
+
+    Output:
+        heap as list: [1, 3, 2, 7, 6, 5, 4]
+                 1
+           3           2
+        7     6     5     4
+    """
+
+    if not heap:
+        print("(empty heap)")
+        return
+
+    print(f"heap as list: {heap}")
+
+    # Split the list into tree levels: 1 node, then 2, then 4, ...
+    n = len(heap)
+    levels = []
+    level = 0
+    start = 0
+
+    while start < n:
+        count = 2 ** level
+        levels.append(heap[start:start + count])
+        start += count
+        level += 1
+
+    # Every value is printed inside a cell of the same width
+    cell = max(len(str(x)) for x in heap) + 2
+
+    # Print each level, centring each parent above its two children
+    for level_index, nodes in enumerate(levels):
+        indent = (2 ** (len(levels) - level_index - 1) - 1) * cell
+        spacing = (2 ** (len(levels) - level_index) - 1) * cell
+
+        print(" " * indent, end="")
+
+        for i, value in enumerate(nodes):
+            print(str(value).center(cell), end="")
+
+            if i < len(nodes) - 1:
+                print(" " * spacing, end="")
+
+        print()
+```
