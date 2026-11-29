@@ -32,6 +32,8 @@ Given the attached LeetCode solution screenshot, please do the following:
 
      * Add the visualization `print()` statements directly inside the original function.
      * Do NOT create a separate visualization/helper function just for printing.
+     * Exception: a loop that exists only to build or print text (for example, an index-labelled view of the array) never goes inside the solution function. Put it in a print-only helper function at the top of the file that returns the text (or prints it), and call that helper from the solution. This keeps the solution function showing only the algorithm's own loops.
+     * For index or pointer problems (two pointers, binary search, sliding window), use the `indexed_view` helper below to show the array as `[0]=-2  [1]=-1  [2]=0`. Call it once after the last change to the array's order (e.g. right after sorting), store the text in a print-only variable such as `nums_with_index = indexed_view(nums)`, and print it at the start of each loop iteration so `l` / `r` / `mid` can be read off directly.
 
    * For problems involving structures that are difficult to visualize directly, such as:
 
@@ -167,6 +169,8 @@ if __name__ == "__main__":
 
 11. Always import all necessary standard-library classes, types, modules, or other dependencies used by the solution (for example, from typing import List, from collections import deque, etc.) so the final Python code is immediately runnable without requiring me to add any missing imports manually.
 
+12. Every file is self-contained and runs on its own with `python3 <file_name>.py`. Never import from another file in this project, even when another file already has the exact same helper (such as `print_heap` or `indexed_view`): copy the helper into this file instead. Only import from the Python standard library.
+
 ### Identify and explain classic algorithms/patterns
 
 The code comments should contain any explanation of the classic algorithm/pattern used. Do not provide a separate algorithm explanation after the code unless I explicitly ask for one.
@@ -270,4 +274,18 @@ def print_heap(heap: List[int]) -> None:
                 print(" " * spacing, end="")
 
         print()
+```
+
+---
+in addition for 4. **Add simple visualization/debugging output**
+for index or pointer problems (two pointers, binary search, sliding window), directly use and add to the top of the .py file
+```python
+# Print-only helper: shows each value with its index, e.g. [0]=-2  [1]=-1  [2]=0,
+# so pointers such as l and r can be read off directly.
+# It does NOT take part in the solution logic; it only builds text to print.
+def indexed_view(arr: List[int]) -> str:
+    parts = []
+    for k, x in enumerate(arr):
+        parts.append(f"[{k}]={x}")
+    return "  ".join(parts)
 ```

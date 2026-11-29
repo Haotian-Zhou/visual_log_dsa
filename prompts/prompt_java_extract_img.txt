@@ -109,7 +109,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
    * **Why a loop ended:** after each important `while` loop, add print-only code that prints the condition that ended it (the opposite of the loop condition) as code, then an explanation, e.g. `"l >= r"` and `"  pointers met -> no pairs left for a = -2"`. If the loop condition has more than one part (e.g. `nums[l] == nums[l - 1] && l < r`), use a print-only `if` / `else` that explains each way the loop can end. Like print-only `else` branches, this code contains only prints and comments.
    * **Before → after:** when a value changes, show both, e.g. `"(3) -> ran 1 copy -> 2 copies left"`. Rebuild the "before" value from existing variables (e.g. `cnt + 1`, `l - 1`) rather than adding new variables.
    * **Name inline objects so they can be printed:** when an object is created inside a call, such as `q.offer(new int[]{cnt, time + n});`, store it in a local variable first, keep the original one-line form as a comment directly above, and print the variable with `Arrays.toString`. This must not change what is stored or the order of operations. The code echo prints the original one-line form, as described above.
-   * **Print-only variables:** a local variable used only for printing is allowed when it has a `// Print-only:` comment and the solution logic never reads it. For index or pointer problems (two pointers, binary search, sliding window), build an index-labelled view of the array, e.g. `[0]=-2  [1]=-1  [2]=-1`, with a `StringBuilder` and a plain for loop after the last change to the array's order (e.g. right after sorting), and print it in each iteration header so `l` / `r` / `mid` can be read off directly. If the array changes during the algorithm, print it with `Arrays.toString` after each change instead.
+   * **Print-only variables:** a local variable used only for printing is allowed when it has a `// Print-only:` comment and the solution logic never reads it. For index or pointer problems (two pointers, binary search, sliding window), build an index-labelled view of the array, e.g. `[0]=-2  [1]=-1  [2]=-1`, by calling the `indexedView` helper below once after the last change to the array's order (e.g. right after sorting), store it in a print-only `String` variable such as `String numsWithIndex = indexedView(nums);`, and print it in each iteration header so `l` / `r` / `mid` can be read off directly. If the array changes during the algorithm, print it with `Arrays.toString` after each change instead.
    * **End of iteration:** print the main data structures again at the end of each iteration.
    * **End:** print the final answer with a one-line explanation before returning.
    * Don't build optional text with a ternary that appends an empty string (`+ (x ? "" : " ...")`); use separate prints in `if` / `else` branches instead.
@@ -145,6 +145,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
    * For simple problems involving arrays, strings, sets, hash maps, counters, pointers, sliding windows, etc.:
      * Add the print statements directly inside the original method.
      * Do NOT create a separate visualization/helper method just for printing.
+     * Exception: a loop that exists only to build or print text (for example, the index-labelled view) never goes inside the solution method. Put it in a `private static` print-only helper method of the outer public class that returns the text (or prints it), and call that helper from the solution. This keeps the solution method showing only the algorithm's own loops.
    * For problems involving structures that are difficult to visualize directly, such as:
      * nested arrays / matrices / boards
      * trees
@@ -262,6 +263,24 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
     }
 ```
 
+   **Index view helper:** when the solution moves indexes or pointers over an `int[]` (two pointers, binary search, sliding window), add exactly this helper as a `private static` method of the outer public class. Change only the example values in the first comment line to match the problem.
+
+```java
+    // Print-only helper: shows each value with its index, e.g. [0]=-2  [1]=-1  [2]=0,
+    // so pointers such as l and r can be read off directly.
+    // It does NOT take part in the solution logic; it only builds text to print.
+    private static String indexedView(int[] arr) {
+        StringBuilder view = new StringBuilder();
+        for (int k = 0; k < arr.length; k++) {
+            if (k > 0) {
+                view.append("  ");
+            }
+            view.append("[" + k + "]=" + arr[k]);
+        }
+        return view.toString();
+    }
+```
+
 6. **Include a Python version in a comment**
 
    Right above `public static void main`, add a block comment (`/* ... */`) containing a Python version of the same algorithm:
@@ -332,7 +351,8 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
    * Everything else (`Solution`, `ListNode`, `TreeNode`, `Node`, records, helper methods) is nested inside that public class as `static` members. Every problem has a class called `Solution`, so nesting prevents duplicate-class errors when many files sit in the same folder.
    * The first line of the file is a comment with the run command: `// Run: java <FileName>.java`
    * Then the imports. Always import everything the code uses: `import java.util.*;` plus anything else needed, so the file runs without me adding imports.
-   * Order inside the public class: print/build helpers (`printHeap`, `printQueue`, `center`, ...) → node classes and records → `Solution` → the Python comment block → `main`.
+   * Every file is self-contained. Never import, extend, or call a class or method from another file in this project, even when another file already has the exact same helper: copy the helper into this file instead. Only import from the Java standard library (`java.util.*`, `java.util.function.*`, ...).
+   * Order inside the public class: print/build helpers (`printHeap`, `printQueue`, `center`, `indexedView`, ...) → node classes and records → `Solution` → the Python comment block → `main`.
    * If the solution uses `ListNode`, `TreeNode`, `Node`, or another LeetCode-provided class that is not shown, implement it to match LeetCode's definition.
 
 9. **Suggest a Java file name**

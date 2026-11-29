@@ -2,7 +2,7 @@
 
 import java.util.*;
 
-public class Lc621_TaskScheduler {
+public class Lc621_TaskScheduler_2 {
 
     // Print-only helper: shows the heap as a list and as a binary tree.
     // It does NOT take part in the solution logic; it only displays the state.

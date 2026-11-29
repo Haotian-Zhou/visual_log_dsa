@@ -4,6 +4,20 @@ import java.util.*;
 
 public class Lc15_3Sum {
 
+    // Print-only helper: shows each value with its index, e.g. [0]=-2  [1]=-1  [2]=0,
+    // so pointers such as l and r can be read off directly.
+    // It does NOT take part in the solution logic; it only builds text to print.
+    private static String indexedView(int[] arr) {
+        StringBuilder view = new StringBuilder();
+        for (int k = 0; k < arr.length; k++) {
+            if (k > 0) {
+                view.append("  ");
+            }
+            view.append("[" + k + "]=" + arr[k]);
+        }
+        return view.toString();
+    }
+
     // LeetCode 15. 3Sum
     // Find all unique triplets [a, b, c] in nums where a + b + c == 0.
     static class Solution {
@@ -43,14 +57,9 @@ public class Lc15_3Sum {
             System.out.println("  sorted so the pointers move in a known direction and equal values sit side by side");
             System.out.println("  nums: " + Arrays.toString(nums));
 
-            // Print-only: show each value with its index, so l and r are easy to follow
-            StringBuilder numsWithIndex = new StringBuilder();
-            for (int k = 0; k < nums.length; k++) {
-                if (k > 0) {
-                    numsWithIndex.append("  ");
-                }
-                numsWithIndex.append("[" + k + "]=" + nums[k]);
-            }
+            // Print-only: show each value with its index, so l and r are easy to follow.
+            // Built after sorting, because the order never changes after this point.
+            String numsWithIndex = indexedView(nums);
             System.out.println("  nums by index: " + numsWithIndex);
 
             // Treat nums[i] as the first number of the triplet.
