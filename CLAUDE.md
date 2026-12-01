@@ -36,7 +36,8 @@ When asked to create a solution file, read the matching prompt in `prompts/` and
 - **Every file is self-contained.** Never import from another file in this repo, even when an identical helper exists elsewhere: copy it in. Standard-library imports only.
 - **Java files** have one top-level `public class <FileName>`, with `Solution`, node classes and helpers nested as `static` members (every file has a `Solution`, so nesting avoids duplicate-class clashes in a folder). The first line is `// Run: java <FileName>.java`.
 - **Print-only loops** (e.g. the `indexedView` index-labelled array view) go in private print-only helpers, never inside the solution method. Print-only code must never feed back into the solution logic.
-- When a Java file is a translation of a Python file in the paired folder, match it line for line and keep the original variable names.
+- **Java code follows Java naming conventions**: camelCase for variables, parameters, fields and methods; PascalCase for classes, interfaces, enums and records; UPPER_SNAKE_CASE only for `static final` constants; never lower snake_case. The outer public class keeps the `Lc<num>_<PascalCaseName>` file-name form.
+- When a Java file is a translation of a Python file in the paired folder, match it line for line and keep the original variable names, converted to Java case (`time_to_target` → `timeToTarget`). `// Python:` comments and the Python block comment keep the original snake_case.
 
 ## Updating the prompts
 

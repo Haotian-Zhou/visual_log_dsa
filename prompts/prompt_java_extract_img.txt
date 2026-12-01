@@ -12,7 +12,16 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
    * If the screenshot is in another language: translate it to Java statement by statement, keeping the same algorithm, approach, control flow, and time/space complexity. Map each data structure to its closest Java equivalent.
    * I am preparing for Java coding interviews, so the Java must be idiomatic, interview-quality Java.
    * **Style preference: explicit over compact.** Write step-by-step Java using the basic collection methods (`get`, `put`, `getOrDefault`, `containsKey`, `remove`, `add`, `offer`, `poll`, `peek`, `push`, `pop`) and plain `for` loops. Avoid compact functional shortcuts: no `merge`, `compute`, `computeIfAbsent`, `computeIfPresent`, `forEach` with a lambda, streams, method references (`Integer::sum`, `Arrays::toString`), `Comparator.comparing...` chains, or `var`. Lambdas are allowed only for comparators, where Java has no simpler option. When a shorter built-in alternative exists, you may name it in a `// Java note:` comment so I learn it (for example `// Java note: same as count.merge(task, 1, Integer::sum)`), but the code itself uses the explicit form.
+   * **Ternary expressions (`cond ? a : b`) are allowed** for a simple choice between two values, which is common and normal in Java interview code, e.g. `int max = a > b ? a : b;`, `res += c == '(' ? 1 : -1;`, or a two-field comparator. Use `if` / `else` instead when a branch runs statements or has side effects (`push`, `pop`, `put`, `l++`, ...), and never nest ternaries (`a ? b : c ? d : e`). Watch boxing: `cond ? map.get(k) : 0` unboxes the `Integer` and throws `NullPointerException` when `get` returns `null`.
    * **Keep the original names.** Use the original variable names (`l`, `r`, `res`, `threeSum`, ...), even when a local variable has the same name as the method, so every Java line can be matched to the Python version. If a name clash looks surprising, explain it in a `// Java note:`.
+   * **Follow Java naming conventions in Java code**, never lower snake_case:
+     * **camelCase:** variables, parameters, non-constant fields, and methods (`timeToTarget`, `maxLen`, `carFleet()`).
+     * **PascalCase:** classes, interfaces, enums, and records (`Solution`, `ListNode`, `TreeNode`).
+     * **UPPER_SNAKE_CASE:** `static final` constants only (`MOD`, `MAX_N`, `DIRECTIONS`). A Python module-level or class-level constant such as `MOD = 10**9 + 7` becomes `static final int MOD = 1_000_000_007;`.
+     * Convert original names word for word into the right case (`time_to_target` → `timeToTarget`, `max_len` → `maxLen`, `class_name` → `ClassName`) and keep everything else about the name, so each Java line can still be matched to the original.
+     * The first time a converted name appears, put the original Python line in a `// Python:` comment above it and add a one-line `// Java note:` naming the conversion, e.g. `// Java note: Java names use camelCase, so Python's time_to_target becomes timeToTarget.`
+     * `// Python:` comments and the Python block comment keep the original names, since they show the Python code.
+     * The one exception is the outer public class: it follows the `Lc<num>_<PascalCaseName>` file-name convention in step 9, so it must match the file name.
    * **Show the original line when the Java looks different.** When a Java line has a different shape from the original line (enumerate, tuple assignment, slicing, comprehensions, ...), put the original in a `// Python:` comment directly above it, e.g. `// Python: l, r = i + 1, len(nums) - 1`. Lines that translate one-to-one do not need one.
    * Follow these mappings:
      * dict → `HashMap`. `d.get(k, default)` → `map.getOrDefault(k, default)`. `k in d` → `map.containsKey(k)`.
@@ -30,15 +39,25 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
      * set → `HashSet`.
      * list used as a stack → `Deque<...> stack = new ArrayDeque<>();` with `push/pop/peek`. `deque` used as a queue → `Queue<...> q = new ArrayDeque<>();` with `offer/poll/peek`. `deque` used at both ends (`appendleft`, `pop` from the right, etc.) → `Deque<...> dq = new ArrayDeque<>();` with `offerFirst/offerLast/pollFirst/pollLast/peekFirst/peekLast`. Never use `Stack` or `Vector`. Exception: if the original puts `None`/`null` into the queue (for example, BFS that enqueues null tree children), use `LinkedList`, because `ArrayDeque` rejects null.
      * `heapq` → `PriorityQueue` with `offer/poll/peek`. Tuple entries → `int[]` (or `long[]`) with a comparator that compares fields in the same order Python would compare the tuple.
-     * Comparators: always use `Integer.compare` / `Long.compare`, never `a - b` (it can overflow). Write them as explicit lambdas, e.g. `(a, b) -> Integer.compare(a[0], b[0])`. For more than one field, use a block lambda with an `if` instead of `Comparator.comparingInt(...).thenComparingInt(...)`:
+     * Comparators: always use `Integer.compare` / `Long.compare`, never `a - b` (it can overflow). Write them as explicit lambdas, e.g. `(a, b) -> Integer.compare(a[0], b[0])`. For two fields, use a ternary instead of `Comparator.comparingInt(...).thenComparingInt(...)`:
+       ```java
+       (a, b) -> a[0] != b[0]
+               ? Integer.compare(a[0], b[0])
+               : Integer.compare(a[1], b[1])
+       ```
+       For three or more fields, use a block lambda with one `if` per field instead, since that would need nested ternaries:
        ```java
        (a, b) -> {
            if (a[0] != b[0]) {
                return Integer.compare(a[0], b[0]);
            }
-           return Integer.compare(a[1], b[1]);
+           if (a[1] != b[1]) {
+               return Integer.compare(a[1], b[1]);
+           }
+           return Integer.compare(a[2], b[2]);
        }
        ```
+     * Python conditional expression `x if cond else y` → `cond ? x : y`.
      * Max-heap built by negating values in Python → keep the values positive and use `new PriorityQueue<>(Collections.reverseOrder())` for single numbers, or a comparator with the arguments swapped (e.g. `(a, b) -> Integer.compare(b[0], a[0])`) for arrays, plus a comment noting the original negated values.
      * `heapq.heapify(list)` → for a natural-order min heap, `new PriorityQueue<>(list)` (this builds the heap in O(n), like `heapify`). When a comparator is needed, create the empty `PriorityQueue` and `offer` each element in a plain for loop, with a `// Java note:` that Java has no heapify that takes a comparator.
      * Python ints never overflow: use `int` where values fit the problem constraints, and `long` where intermediate results can exceed int range (sums, products, large constants). When `int` is safe, name the constraint that makes it safe in a `// Java note:` (e.g. `// Java note: values are between -10^5 and 10^5, so the sum fits in an int`). `float('inf')` → `Integer.MAX_VALUE` / `Long.MAX_VALUE`, and never add to them.
@@ -112,7 +131,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
    * **Print-only variables:** a local variable used only for printing is allowed when it has a `// Print-only:` comment and the solution logic never reads it. For index or pointer problems (two pointers, binary search, sliding window), build an index-labelled view of the array, e.g. `[0]=-2  [1]=-1  [2]=-1`, by calling the `indexedView` helper below once after the last change to the array's order (e.g. right after sorting), store it in a print-only `String` variable such as `String numsWithIndex = indexedView(nums);`, and print it in each iteration header so `l` / `r` / `mid` can be read off directly. If the array changes during the algorithm, print it with `Arrays.toString` after each change instead.
    * **End of iteration:** print the main data structures again at the end of each iteration.
    * **End:** print the final answer with a one-line explanation before returning.
-   * Don't build optional text with a ternary that appends an empty string (`+ (x ? "" : " ...")`); use separate prints in `if` / `else` branches instead.
+   * Don't build optional text with a ternary that appends an empty string (`+ (x ? "" : " ...")`); use separate prints in `if` / `else` branches instead. Branch echoes and print-only `else` branches also stay as `if` / `else`, so each branch can print its own condition as code. The ternary rule in step 2 applies to solution code only.
    * Labels name what the structure holds, e.g. `cooldown queue [cnt, idleTime]` or `res (triplets found)`.
 
    Example of this format (LeetCode 621, Task Scheduler):
@@ -160,6 +179,30 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
    * Do not create a helper method that duplicates the algorithm.
    * Visualization helpers should only print/display state; they must not perform the solution logic.
    * Print arrays with `Arrays.toString(...)` and 2D arrays with `Arrays.deepToString(...)`, never the raw array (which prints something like `[I@1b6d3586`).
+   * **Doubles and floats in the log show exactly 3 decimal places, rounded half up** (`1.0005` → `1.001`, `1.0004` → `1.000`, `7.0 / 3` → `2.333`, `3.0` → `3.000`). Print every `double` / `float` value through the `fmt` helper below, and any collection of doubles (`List<Double>`, `Deque<Double>`, ...) through `fmtList`. A `double[]` is printed with a small print-only helper that builds the same `[1.000, 2.333]` text with `fmt`. This only affects printing: the solution logic keeps and compares the full-precision values. Code echoes still show the code as written (e.g. `"double timeToTarget = (double) (target - p) / s"`).
+   * **Rounding helpers:** when the log prints any `double` / `float`, add exactly these helpers as `private static` methods of the outer public class (`Locale` comes from `java.util.*`, so no extra import is needed). Add `fmtList` only when a collection of doubles is printed.
+
+```java
+    // Print-only helper: shows a double with exactly 3 decimal places, rounding half up
+    // (1.0005 -> 1.001, 1.0004 -> 1.000, 7.0 / 3 -> 2.333).
+    // It does NOT take part in the solution logic; the solution keeps full precision.
+    // Java note: Locale.ROOT makes the decimal point always '.', whatever the computer's
+    // language settings (some would print 2,333).
+    private static String fmt(double x) {
+        return String.format(Locale.ROOT, "%.3f", x);
+    }
+
+    // Print-only helper: shows a collection of doubles like [1.000, 2.333], each value through fmt.
+    // It does NOT take part in the solution logic; it only builds text to print.
+    // Java note: List.toString() adds the brackets and commas.
+    private static String fmtList(Collection<Double> list) {
+        List<String> items = new ArrayList<>();
+        for (double x : list) {
+            items.add(fmt(x));
+        }
+        return items.toString();
+    }
+```
    * Print code follows the same explicit style as step 2: no streams or method references.
    * For recursion/backtracking, indent prints using state that already exists (such as the current path length). Do not add parameters just for printing.
 
@@ -352,7 +395,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
    * The first line of the file is a comment with the run command: `// Run: java <FileName>.java`
    * Then the imports. Always import everything the code uses: `import java.util.*;` plus anything else needed, so the file runs without me adding imports.
    * Every file is self-contained. Never import, extend, or call a class or method from another file in this project, even when another file already has the exact same helper: copy the helper into this file instead. Only import from the Java standard library (`java.util.*`, `java.util.function.*`, ...).
-   * Order inside the public class: print/build helpers (`printHeap`, `printQueue`, `center`, `indexedView`, ...) → node classes and records → `Solution` → the Python comment block → `main`.
+   * Order inside the public class: print/build helpers (`printHeap`, `printQueue`, `center`, `indexedView`, `fmt`, `fmtList`, ...) → node classes and records → `Solution` → the Python comment block → `main`.
    * If the solution uses `ListNode`, `TreeNode`, `Node`, or another LeetCode-provided class that is not shown, implement it to match LeetCode's definition.
 
 9. **Suggest a Java file name**

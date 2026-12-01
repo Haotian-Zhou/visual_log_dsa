@@ -154,17 +154,17 @@ public class Lc739_DailyTemperatures {
     public static void main(String[] args) {
         Solution solution = new Solution();
 
-        // Test 1 hits every branch: loop ends on stack.isEmpty() (i = 0 and i = 3),
-        // loop ends on t <= stack.peek()[1] with an equal temperature (i = 1) and a colder one
-        // (i = 2, i = 4), several pops in one day (i = 3), one pop and then a stop on
-        // t <= stack.peek()[1] (i = 5), and days left on the stack with res 0.
-        int[] temperatures1 = {72, 72, 71, 75, 71, 72};
-        System.out.println("Test 1: " + Arrays.toString(solution.dailyTemperatures(temperatures1)));    // [3, 2, 1, 0, 1, 0]
-        System.out.println("-----------------");
-
-        // int[] temperatures2 = {73, 74, 75, 71, 69, 72, 76, 73};
-        // System.out.println("Test 2: " + Arrays.toString(solution.dailyTemperatures(temperatures2)));    // [1, 1, 4, 2, 1, 1, 0, 0]
+        // // Test 1 hits every branch: loop ends on stack.isEmpty() (i = 0 and i = 3),
+        // // loop ends on t <= stack.peek()[1] with an equal temperature (i = 1) and a colder one
+        // // (i = 2, i = 4), several pops in one day (i = 3), one pop and then a stop on
+        // // t <= stack.peek()[1] (i = 5), and days left on the stack with res 0.
+        // int[] temperatures1 = {72, 72, 71, 75, 71, 72};
+        // System.out.println("Test 1: " + Arrays.toString(solution.dailyTemperatures(temperatures1)));    // [3, 2, 1, 0, 1, 0]
         // System.out.println("-----------------");
+
+        int[] temperatures2 = {73, 74, 75, 71, 69, 72, 76, 73};
+        System.out.println("Test 2: " + Arrays.toString(solution.dailyTemperatures(temperatures2)));    // [1, 1, 4, 2, 1, 1, 0, 0]
+        System.out.println("-----------------");
 
         // // Always getting warmer: every day waits exactly 1 day, except the last
         // int[] temperatures3 = {30, 40, 50, 60};
