@@ -1,39 +1,127 @@
-Given the attached LeetCode solution screenshot, please do the following:
+Given the attached LeetCode solution screenshot (the code may be written in Python, Java, C++, or any other language), please do the following:
 
-1. **Extract the code**
+1. **Identify the language and extract the code**
 
    * Extract the code exactly as shown in the image.
    * Fix only obvious OCR mistakes, such as missing characters, indentation, or syntax errors caused by OCR.
    * Do not rewrite, refactor, optimize, or change the algorithm.
 
-2. **Add beginner-friendly comments**
+2. **Produce a runnable Python solution**
 
+   * If the screenshot is already Python: use the extracted code as the solution. Only add comments, print statements, and the file structure described below.
+   * If the screenshot is in another language: translate it to Python statement by statement, keeping the same algorithm, approach, control flow, and time/space complexity. Map each data structure to its closest Python equivalent:
+     * `HashMap` → `dict`, `map.getOrDefault(k, d)` → `d.get(k, default)`, `map.containsKey(k)` → `k in d`. `HashSet` → `set`.
+     * `int[26]` / `new int[n]` → `[0] * 26` / `[0] * n`. `Arrays.equals(a, b)` → `a == b` (Python compares lists element by element).
+     * `ArrayDeque` used as a stack → a `list` with `append` / `pop`. Used as a queue or at both ends → `collections.deque`.
+     * `PriorityQueue` → `heapq`. A max-heap (`Collections.reverseOrder()` or a reversed comparator) → push negated values, with a comment noting that `heapq` is a min-heap only.
+     * `c - 'a'` on a char → `ord(c) - ord('a')`.
+     * Java `/` and `%` truncate toward zero, while Python `//` and `%` round toward negative infinity. When operands can be negative, use `int(a / b)` instead of `a // b`, and `a - b * int(a / b)` instead of `a % b`, to keep the original behaviour.
+     * Java `int` overflow does not happen in Python. If the original relies on overflow (rare), say so in a comment.
+   * **Follow Python conventions (PEP 8) in Python code**, the same way the Java prompt makes Java code follow Java conventions. This applies whatever language the original is in, including a Python original that uses camelCase names.
+     * **snake_case:** variables, parameters, functions, and methods (`s1_count`, `max_len`, `time_to_target`, `indexed_view()`).
+     * **PascalCase:** classes (`Solution`, `ListNode`, `TreeNode`, `LRUCache`).
+     * **UPPER_SNAKE_CASE:** module-level constants only (`MOD = 10**9 + 7`, `DIRECTIONS`). A Java `static final` constant stays UPPER_SNAKE_CASE.
+     * Convert original names word for word into the right case (`s1Count` → `s1_count`, `charSet` → `char_set`, `maxLen` → `max_len`) and keep everything else about the name, including short names such as `l`, `r`, `i`, `res`, so each Python line can still be matched to the original.
+     * The first time a converted name appears, put the original line in a comment directly above it, named after the source language (`# Java: int[] s1Count = new int[26];`, or `# Original: charSet = set()` for a Python original), and add a one-line comment naming the conversion, e.g. `# Python names use snake_case, so s1Count becomes s1_count.`
+     * Comments that show the original code (`# Java:` / `# Original:`) and the Java docstring in step 6 keep the original names, since they show that code.
+     * The one exception is the LeetCode signature: the method names and parameter names of `class Solution` (and of design-problem classes) stay exactly as in LeetCode's Python template (`def checkInclusion(self, s1: str, s2: str) -> bool:`, `def canFinish(self, numCourses: int, ...)`), so the solution can be pasted into LeetCode unchanged. Local variables inside those methods still use snake_case.
+     * Other PEP 8 layout: 4-space indentation, two blank lines between top-level definitions, spaces around operators and after commas, `True` / `False` / `None`, and `is None` / `is not None` for None checks.
+     * When translating, use the idiomatic Python form of each line (`x == null` → `x is None`, `stack.isEmpty()` → `not stack`, `for (char c : s.toCharArray())` → `for c in s:`). For a Python original, change only names and layout; keep its expressions as written (e.g. do not change `len(stack) == 0` to `not stack`). Conventions never change what the code does.
+   * **Show the original line when the Python looks different.** When a Python line has a different shape from the original line (a `for (int i = n1; i < n2; i++)` loop, a `getOrDefault` call, a `toCharArray()` loop, ...), put the original in a comment directly above it, named after the source language, e.g. `# Java: for (int r = s1.length(); r < s2.length(); r++) {`. Lines that translate one-to-one do not need one.
+   * The Python code must run on Python 3.10 using only the standard library.
+
+3. **Add beginner-friendly comments**
+
+   * At the top of `class Solution`, add a comment with the LeetCode number and title and a one-line problem statement, e.g.:
+     ```python
+     # LeetCode 15. 3Sum
+     # Find all unique triplets [a, b, c] in nums where a + b + c == 0.
+     ```
    * Add clear comments throughout the code.
    * Explain the purpose of each major step and important piece of logic.
    * Keep comments simple and beginner-friendly.
    * Explain *why* the code is doing something when that would help with understanding.
+   * Comments follow the "name exactly which values are compared" rule in step 5.
+   * **Original-code quirks:** when the original differs from the form usually seen in interviews (e.g. a condition order that relies on an invariant, such as checking `nums[l] == nums[l - 1]` before `l < r`, or a check at the start of a loop pass instead of the end), or leaves out a step a reader might expect (e.g. only `l` skips duplicates, not `r`), keep the code exactly as it is and add an `# Original-code quirk:` comment directly above it that does two things:
+     1. explains why the original is still correct, and
+     2. shows what the usual interview form would look like, written out as code in the comment, so I can recognise both forms.
 
-3. **Keep the original algorithm unchanged**
+     Never change the code to the usual form. Example:
+     ```python
+     # Original-code quirk: nums[l] == nums[l - 1] is checked before l < r. This is still safe
+     # because l only moves while l < r holds, so l never passes r and nums[l] is always
+     # inside the list when it is read.
+     # Usual interview form (bounds check first):
+     #     while l < r and nums[l] == nums[l - 1]:
+     while nums[l] == nums[l - 1] and l < r:
+     ```
 
-   * Do NOT change the algorithm, approach, data structures, control flow, or complexity.
+4. **Keep the original algorithm unchanged**
+
+   * Do NOT change the algorithm, approach, data structures (beyond mapping them to their Python equivalents), control flow, or complexity.
    * Do NOT optimize the solution.
    * Do NOT introduce a different solution.
-   * Only improve readability with comments, spacing, formatting, and debugging/visualization `print()` statements.
+   * Only improve readability with comments, spacing, formatting, and debugging/visualization `print()` statements, including the print-only `else` branches, print-only loop-exit explanations, and print-only variables described in step 5.
 
-4. **Add simple visualization/debugging output**
+5. **Add simple visualization/debugging output**
 
-   Add helpful `print()` statements so that when I run a single test case, I can easily understand how the original algorithm works step-by-step.
+   Add `print()` statements so that when I run the file, I can follow the original algorithm step by step and match every log line to a line of code.
 
    **Important:** The visualization must expose the existing algorithm's behavior. It must NOT implement a second version of the algorithm.
 
-   Follow these rules:
+   **Log format** (this is the format I review by hand, so follow it closely):
+
+   * **Start:** before the main loop, print the inputs and the initial state of the main data structures.
+   * **Iteration header:** begin each iteration of the main loop with a blank line and a header built from the loop's own variable, e.g. `print(f"\n=== i = {i} ===")` or `print(f"\n=== r = {r} (s[r] = '{s[r]}') ===")`. Then print the main data structures as they are before anything changes in this iteration.
+   * **Nested loops:** the outer loop gets the `===` header above. An inner loop that takes one step per pass (e.g. `while l < r:`) gets a `---` header with no blank line before it, showing the pointers and the values they point to, e.g. `"--- l = 1 (nums[l] = -1), r = 6 (nums[r] = 2) ---"`. A short inner loop without a header (e.g. a duplicate-skipping `while`) echoes its condition as code at the start of each pass, like a branch echo.
+   * **Code echo for every change:** after each statement that changes a main data structure (`append`, `pop`, `heappush`, `heappop`, `add`, `remove`, `d[k] = ...`, `sort()`, ...) or moves a pointer or index the algorithm depends on (`l = i + 1`, `l += 1`, `r -= 1`, `lo = mid + 1`, ...), print three things in this order:
+     1. the statement as it appears in the code, with no indent, e.g. `print("count[s[r]] = 1 + count.get(s[r], 0)")`
+     2. a plain-English explanation, indented two spaces, e.g. `"  added 'B' (index 1) to the window -> its count: 0 -> 1"`
+     3. the updated structure, or, for a pointer move, the moved pointer as before -> after next to the other pointer's current value, e.g. `"  l: 3 -> 4, r = 6"`
+   * **Values that decide a branch:** when a line computes the value the next `if` tests (a sum, `mid`, a window length), echo the line as code and then show the arithmetic with the actual values, e.g. `three_sum = a + nums[l] + nums[r]` followed by `"  -2 + 0 + 2 = 0"`.
+   * **Branch echo:** when entering an important `if`, `elif`, or `else`, first print the condition that holds, written as code with no indent, e.g. `"count1 == count2"` in the `if` and `"count1 != count2"` in the `else`.
+   * **Print-only `else` branches:** for each important `if` without an `else`, add an `else` that only prints why the condition is false. If it can be false for more than one reason (e.g. `q and q[0][1] == time`), use a nested print-only `if` / `else` that explains each case separately. These branches contain only prints and comments, never solution logic.
+   * **`continue`, `break`, early `return`:** nothing after these statements runs, so print the statement as code (e.g. `print("break")`, `print("return True")`) just before it, together with anything the rest of the iteration would have printed.
+   * **Why a loop ended:** after each important loop, add print-only code that prints why it ended. For a `while` loop, print the condition that ended it (the opposite of the loop condition) as code, then an explanation, e.g. `"l >= r"` and `"  pointers met -> no pairs left for a = -2"`. If the loop condition has more than one part, use a print-only `if` / `else` that explains each way the loop can end. For a `for` loop, say that it ran out of values, e.g. `"r reached len(s)"`. If a loop can also end with `break`, use a print-only flag (see print-only variables) so the "ran out of values" message only prints when there was no `break`.
+   * **Every loop prints inside the loop, including setup loops.** A loop that builds the starting state before the main loop (counting the letters of `s1`, filling a dict, building prefix sums, ...) follows the same format as the main loop: a `===` heading line before it saying what it builds, a `---` header for each pass, a code echo for each change, and a "why the loop ended" line after it, followed by the resulting state. Never replace a loop's trace with one summary print after the loop, e.g. `"s1_count[ord(s1[i]) - ord('a')] += 1, s2_count[ord(s2[i]) - ord('a')] += 1  (for i in 0..n1-1)"`.
+     * A loop over a fixed range that always runs many passes doing the same small thing (e.g. 26 passes, one per letter) may print one compact line per pass instead of the three-line code echo. The line holds the header, the condition as code, the values with their names, and the change, e.g. `"--- i = 2 --- s1_count[i] == s2_count[i]: s1_count['c'] = 0 (in s1) == s2_count['c'] = 0 (in window) -> matches += 1 -> matches: 0 -> 1"`.
+   * **Before → after:** when a value changes, show both, e.g. `"(3) -> ran 1 copy -> 2 copies left"`. Rebuild the "before" value from existing variables (e.g. `cnt + 1`, `l - 1`) rather than adding new variables.
+   * **Name exactly which values are compared, never a vague word.** When a print or a comment talks about values that change, are compared, or become equal, write the variable and the entry (with the actual key or letter filled in), the value, and what that value means, instead of a generic word like "counts", "values", or "the sums". This applies to the explanation lines in the log, the comments on branches, and the classic-pattern comment at the top.
+     * Vague: `"  counts just became equal (1)"`, `# The counts were equal before this add.`
+     * Explicit: `"  s1_count['b'] = 1 (in s1) == s2_count['b'] = 1 (in window) -> 'b' now matches"`, `# s1_count[index] and s2_count[index] were equal before this add, and now s2_count[index] is one higher: the window has one too many of this letter.`
+     * When a value changed in this step, show it before and after with its name, e.g. `"  before the add: s1_count['x'] = 0 (in s1) == s2_count['x'] = 0 (in window)"`, then `"  now: s2_count['x'] = 1 = s1_count['x'] + 1"`.
+     * In print-only helpers that list differences, label each side, e.g. `'a' (s1: 1, window: 0)` rather than `'a' (1 vs 0)`.
+   * **Print-only variables:** a local variable used only for printing is allowed when it has a `# Print-only:` comment and the solution logic never reads it. For index or pointer problems (two pointers, binary search, sliding window), build an index-labelled view with the `indexed_view` helper below once after the last change to the list's order (e.g. right after sorting), store it in a print-only variable such as `nums_with_index = indexed_view(nums)`, and print it in each iteration header so `l` / `r` / `mid` can be read off directly. If the list changes during the algorithm, print the list itself after each change instead.
+   * **End of iteration:** print the main data structures again at the end of each iteration.
+   * **End:** print the final answer with a one-line explanation before returning.
+   * Don't build optional text with a conditional expression that adds an empty string (`+ ("" if x else " ...")`); use separate prints in `if` / `else` branches instead. Branch echoes and print-only `else` branches also stay as `if` / `else`, so each branch can print its own condition as code.
+   * Labels name what the structure holds, e.g. `cooldown queue [cnt, idle_time]` or `res (triplets found)`.
+
+   **Where print code goes:**
 
    * For simple problems involving arrays, strings, sets, hash maps, counters, pointers, sliding windows, etc.:
 
      * Add the visualization `print()` statements directly inside the original function.
-     * Do NOT create a separate visualization/helper function just for printing.
-     * Exception: a loop that exists only to build or print text (for example, an index-labelled view of the array) never goes inside the solution function. Put it in a print-only helper function at the top of the file that returns the text (or prints it), and call that helper from the solution. This keeps the solution function showing only the algorithm's own loops.
-     * For index or pointer problems (two pointers, binary search, sliding window), use the `indexed_view` helper below to show the array as `[0]=-2  [1]=-1  [2]=0`. Call it once after the last change to the array's order (e.g. right after sorting), store the text in a print-only variable such as `nums_with_index = indexed_view(nums)`, and print it at the start of each loop iteration so `l` / `r` / `mid` can be read off directly.
+     * **Print helpers follow the "more than twice" rule:**
+       * Explanation text that is built **once or twice** stays inline in the print statements. Do not create a helper for it.
+       * Explanation text that would be built **more than twice** (three or more times), even with different values, goes in a small print-only helper function at the top of the file that **returns** the text, and the prints call it. Typical cases: naming an entry with its value (`s1_count['c'] = 0 (in s1)`), showing an entry's change (`s2_count['x'] (in window): 0 -> 1`), or comparing two named entries (`s1_count['c'] = 0 (in s1) == s2_count['c'] = 0 (in window)`).
+       * A loop that exists only to build or print text (for example, the index-labelled view, or a view of a 26-slot count list that shows only the non-zero letters) always goes in a print-only helper function at the top of the file, even when it is used only once, so the solution function shows only the algorithm's own loops.
+     * Rules for every print helper:
+       * Text helpers only build and return a `str`. They never print, never change anything, and the solution logic never calls them.
+       * They take the values to show as parameters rather than reading the solution's data structures, so they can also show a value from before a change, e.g. `pair(c, s1_count[index], s2_count[index] - 1)`.
+       * Each one gets a `# Print-only helper:` comment with an example of the text it returns.
+       * Code echoes and branch echoes (`"s1_count[index] == s2_count[index]"`, `"matches += 1"`) stay as plain string literals in the solution function, so each log line can still be matched to the line of code it describes. Helpers build only the indented explanation lines.
+       * Keep them small (a handful of lines each).
+
+       Example (LeetCode 567):
+       ```python
+       # Print-only helper: names one entry of a count list with its value and what it counts,
+       # e.g. s1_count['c'] = 0 (in s1).
+       # It does NOT take part in the solution logic; it only builds text to print.
+       def entry(name: str, letter: str, value: int, where: str) -> str:
+           return f"{name}['{letter}'] = {value} (in {where})"
+       ```
+       used as `print(f"  before the add: {pair(entering, s1_count[index], s2_count[index] - 1)}")`.
 
    * For problems involving structures that are difficult to visualize directly, such as:
 
@@ -46,11 +134,13 @@ Given the attached LeetCode solution screenshot, please do the following:
 
      a small helper function is allowed **only when it genuinely makes the data structure or algorithm state easier to visualize**.
 
-   * Do not create helper functions unnecessarily.
+   * Do not create helper functions unnecessarily: a print helper for text built only once or twice is unnecessary (see the "more than twice" rule above).
 
    * Do not create a helper function that duplicates the algorithm.
 
    * Visualization helpers should only print/display state; they should not perform the solution logic.
+
+   * For recursion/backtracking, indent prints using state that already exists (such as the current path length). Do not add parameters just for printing.
 
    Useful visualization output may include things such as:
 
@@ -68,10 +158,19 @@ Given the attached LeetCode solution screenshot, please do the following:
 
    Keep the output useful and readable. Do not print every variable if it does not help explain the algorithm.
 
-5. **Include a Java Translation**
+6. **Include a Java Translation**
 
-   Right above `if __name__ == "__main__":`, add a docstring comment block (`""" ... """`) containing an exact Java translation of the original Python algorithm.
+   Right above `if __name__ == "__main__":`, add a docstring comment block (`""" ... """`) containing a Java version of the same algorithm:
 
+   * If the screenshot is Java: the extracted original code (with only OCR fixes). If it compares two boxed `Integer` / `Long` values with `==` (e.g. `map.get(a) == map.get(b)`), write `.equals(...)` instead and say so in your response, because `==` on two `Integer` objects compares references and fails for values outside -128..127.
+   * If the screenshot is another language: a faithful Java translation of the exact same algorithm.
+   * The Java must be correct, idiomatic Java:
+     * Compare arrays with `Arrays.equals(a, b)`, never `==` (which only checks whether they are the same object).
+     * Never compare two boxed `Integer` / `Long` values with `==`; use `.equals()` or unbox to `int` first.
+     * Always use braces `{}` for `if` / `for` / `while` bodies, even one-line ones.
+     * Write full types (e.g. `Map<Character, Integer> count = new HashMap<>();`), never `var`.
+     * Use `ArrayDeque`, never `Stack`, for stacks and queues.
+     * Use Java conventions: camelCase for variables and methods, PascalCase for classes. Convert the Python snake_case names word for word (`s1_count` → `s1Count`, `max_len` → `maxLen`).
    * Format:
      """
      // Java Solution
@@ -82,7 +181,7 @@ Given the attached LeetCode solution screenshot, please do the following:
    * Keep it completely clean plain text code with NO additional comments or test cases.
    * Include only `// Java Solution` as the single comment line at the top of the Java code.
 
-6. **Generate ready-to-run test cases**
+7. **Generate ready-to-run test cases**
 
    Add several test cases at the bottom using this simple format.
 
@@ -93,25 +192,59 @@ Given the attached LeetCode solution screenshot, please do the following:
    * additional classes
    * complex test harnesses
 
-   Use direct individual test calls like:
+   Each test prints a full step-by-step trace, so:
+
+   * Make Test 1 a small input that goes through as many branches as possible (including the print-only `else` branches and every way each loop can end), and leave only Test 1 active.
+   * Above Test 1, add a comment listing the branches it reaches, e.g. `# Test 1 hits every branch: i == 0, duplicate a skipped, three_sum > 0, three_sum < 0, three_sum == 0, ...`. If a branch cannot be reached with a small input, or cannot be reached together with the others (e.g. returning True early and reaching the final `return False`), say which one and which test reaches it.
+   * Write the remaining tests out in full but comment them out, so one run prints one readable trace and I can uncomment the others when I need them.
+   * **Rare branches get their own tests.** Look for branches that ordinary inputs rarely reach and that are easy to misread or forget, typically an `elif` that only fires in one exact situation (e.g. `s1_count[index] + 1 == s2_count[index]`, which needs the letter to be matching right before the change). For each one, add a short dedicated test that reaches it, as small as possible (3-4 characters or elements).
+     * Above these tests, add one commented block that says, for each rare branch, the exact situation that makes it fire and why ordinary inputs rarely reach it.
+     * Above each test, say which branch it hits, at which step, with the actual values, e.g. `at r = 2, 'c' (not in s1) enters -> s1_count['c'] + 1 == s2_count['c'] (0 + 1 == 1)`.
+     * When a rare branch looks like it leads to one answer but the final answer is the other (e.g. `matches` goes down, yet the result is still `True`), add a test that shows this too.
+   * **Flag the best test for the hardest part.** The smallest test that shows the hardest-to-understand branches (ideally all of them in one step) starts its comment with `Best test to start with:` and a short reason.
+   * **Suggested order:** directly below `solution = Solution()`, add one line that is easy to spot, listing the order to go through the tests, with the rare-branch test labelled, e.g.
+     `# >>> SUGGESTED ORDER: 4, 9 (the rare + 1 / - 1 branches), 1, 2, 3, 10, 11, 12, 6, 5, 7, 8 <<<`
+     Order the tests by what each one teaches:
+     1. the smallest test that runs the whole function through its common branches,
+     2. the test for the rare, hard-to-understand branches,
+     3. Test 1 (every branch in one trace),
+     4. the LeetCode examples,
+     5. the other single-branch tests,
+     6. edge cases where the main loop barely runs (empty input, `s1` longer than `s2`, equal lengths),
+     7. longer inputs last.
+
+     Test 1 stays the only active test; the order line is a reading guide for which test to uncomment next.
+   * Run every test and check from the log that it reaches the branches its comment claims.
+   * Above any test that checks a specific edge case, add a one-line comment saying what it checks. In a commented-out test, comment out that line too, so it starts with `# #`.
+   * Inputs outside LeetCode's constraints (e.g. an empty list) are allowed only when the code still handles them; label them `Outside LeetCode's constraints (...)`.
+   * Work out each expected output by tracing this code, and write it in the order this code returns it, even when LeetCode accepts any order.
+   * Put the expected output in a `#` comment at the end of each test line.
+
+   Use one `Solution` object and direct individual test calls like:
 
 ```python
 if __name__ == "__main__":
     solution = Solution()
 
+    # Test 1 hits every branch: <list the branches this input goes through>
     nums1 = [3, 4, 5, 1, 2]
     print(f"Test 1: {solution.findMin(nums1)}")    # 1
     print("-----------------")
 
-    nums2 = [4, 5, 6, 7, 0, 1, 2]
-    print(f"Test 2: {solution.findMin(nums2)}")    # 0
-    print("-----------------")
+    # nums2 = [4, 5, 6, 7, 0, 1, 2]
+    # print(f"Test 2: {solution.findMin(nums2)}")    # 0
+    # print("-----------------")
 
-    nums3 = [11, 13, 15, 17]
-    print(f"Test 3: {solution.findMin(nums3)}")    # 11
-    print("-----------------")
+    # # Not rotated: the minimum is the first value
+    # nums3 = [11, 13, 15, 17]
+    # print(f"Test 3: {solution.findMin(nums3)}")    # 11
+    # print("-----------------")
+```
 
-7. **Suggest a Python file name**
+   * For linked-list and tree problems, these small helpers are allowed (inputs only, or print-only): `build_list(*vals)`, `build_tree(level_order)` (level order, `None` for missing nodes, like LeetCode), `list_to_string(head)`, and `tree_to_string(root)` (level order). They must not contain any solution logic.
+   * For design problems (LRUCache, MinStack, Trie, etc.), create a new object per test and call its methods in the same order as the LeetCode example, printing each return value.
+
+8. **Suggest a Python file name**
 
    Suggest a descriptive Python file name using this convention:
 
@@ -126,8 +259,8 @@ if __name__ == "__main__":
    If the problem number cannot be determined reliably, use:
 
    `lc_<problem_name>.py`
-   
-8. **Response format**
+
+9. **Response format**
 
    Return the response in exactly this order:
 
@@ -135,11 +268,15 @@ if __name__ == "__main__":
 
    Then:
 
+   **Run command** (e.g. `python3 lc_153_find_minimum_in_rotated_sorted_array.py`)
+
+   Then:
+
    **Complete Python code**
 
    Put the entire copy-paste-ready Python solution in one code block.
 
-9. **Most important constraint**
+10. **Most important constraint**
 
    **Never change the original algorithm.**
 
@@ -148,10 +285,13 @@ if __name__ == "__main__":
    You may only:
 
    * fix obvious OCR/syntax mistakes
+   * translate to Python using the closest equivalent data structures (step 2)
    * improve formatting/indentation
-   * add beginner-friendly comments
-   * add useful `print()` statements for visualization
-   * add a small print-only visualization helper when a complex data structure genuinely benefits from one
+   * add beginner-friendly comments, `# Original-code quirk:` comments, and `# Java:` (or other source-language) comments
+   * add useful `print()` statements for visualization, following the log format in step 5
+   * add print-only `else` branches, print-only loop-exit explanations, and print-only variables (step 5)
+   * add a small print-only visualization helper when a complex data structure genuinely benefits from one, and print-only text helpers for explanation text built more than twice (step 5)
+   * add the input-building/printing helpers allowed in step 7
    * add ready-to-run test cases
 
    Do NOT:
@@ -159,17 +299,18 @@ if __name__ == "__main__":
    * optimize
    * refactor the algorithm
    * replace the approach
-   * change data structures
+   * "fix" an original quirk into the usual interview form (explain it and show the usual form in a comment instead, as in step 3)
+   * change data structures beyond mapping them to their Python equivalents
    * change time/space complexity
    * introduce a different solution
    * create unnecessary helper functions
    * create a second implementation of the algorithm
 
-10. make it immediately runnable, if it missing ListNode / TreeNode, implement it.
+11. Make it immediately runnable: if it is missing ListNode / TreeNode, implement it to match LeetCode's definition.
 
-11. Always import all necessary standard-library classes, types, modules, or other dependencies used by the solution (for example, from typing import List, from collections import deque, etc.) so the final Python code is immediately runnable without requiring me to add any missing imports manually.
+12. Always import all necessary standard-library classes, types, modules, or other dependencies used by the solution (for example, from typing import List, from collections import deque, etc.) so the final Python code is immediately runnable without requiring me to add any missing imports manually.
 
-12. Every file is self-contained and runs on its own with `python3 <file_name>.py`. Never import from another file in this project, even when another file already has the exact same helper (such as `print_heap` or `indexed_view`): copy the helper into this file instead. Only import from the Python standard library.
+13. Every file is self-contained and runs on its own with `python3 <file_name>.py`. Never import from another file in this project, even when another file already has the exact same helper (such as `print_heap` or `indexed_view`): copy the helper into this file instead. Only import from the Python standard library.
 
 ### Identify and explain classic algorithms/patterns
 
@@ -205,12 +346,15 @@ When applicable, add a short beginner-friendly comment near the beginning of the
 1. The name of the classic algorithm/pattern.
 2. The main idea behind it.
 3. Why this problem can be solved using it.
+4. Time and space complexity, each with a short reason (e.g. `# Time: O(n^2): O(n log n) sort + an O(n) two-pointer scan for each of the n values of a`).
+5. If the problem reduces to a simpler classic problem, name it (e.g. `# 3Sum is Two Sum II (sorted input) repeated for every a`).
 
 For example, if the solution uses Floyd's Cycle Detection, include a comment such as:
 
 # Classic algorithm: Floyd's Cycle Detection (Tortoise and Hare).
 # The slow pointer moves one step while the fast pointer moves two steps.
 # Because the duplicate creates a cycle, the two pointers will eventually meet.
+# Time: O(n), Space: O(1): only two pointers are stored.
 
 Keep this explanation inside the code comments.
 
@@ -220,7 +364,7 @@ Do NOT change the algorithm or rewrite the solution just to make it fit a named 
 Only identify the algorithm/pattern that the provided solution is already using.
 
 ---
-in addition for 4. **Add simple visualization/debugging output**
+in addition for 5. **Add simple visualization/debugging output**
 for heap, directly use and add to the top of the .py file
 ```python
 # Print-only helper: shows the heap as a list and as a binary tree.
@@ -277,7 +421,7 @@ def print_heap(heap: List[int]) -> None:
 ```
 
 ---
-in addition for 4. **Add simple visualization/debugging output**
+in addition for 5. **Add simple visualization/debugging output**
 for index or pointer problems (two pointers, binary search, sliding window), directly use and add to the top of the .py file
 ```python
 # Print-only helper: shows each value with its index, e.g. [0]=-2  [1]=-1  [2]=0,
@@ -287,5 +431,18 @@ def indexed_view(arr: List[int]) -> str:
     parts = []
     for k, x in enumerate(arr):
         parts.append(f"[{k}]={x}")
+    return "  ".join(parts)
+```
+
+When the pointers move over a string instead (e.g. sliding window over characters), use this string version instead, with the same rules:
+```python
+# Print-only helper: shows each character with its index, e.g. [0]=a  [1]=b  [2]=c,
+# so pointers such as l and r can be read off directly.
+# It does NOT take part in the solution logic; it only builds text to print.
+# (Same idea as the list indexed_view, but for a string.)
+def indexed_view(s: str) -> str:
+    parts = []
+    for k, ch in enumerate(s):
+        parts.append(f"[{k}]={ch}")
     return "  ".join(parts)
 ```

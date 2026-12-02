@@ -23,7 +23,7 @@ python3 two_pointers_python/lc_15_3sum.py   # Python 3.10
 - Naming: `Lc<num>_<PascalCaseName>.java` (public class name = file name) and `lc_<num>_<snake_case_name>.py`. A `_2` / `_v2` / `_TwoArrays`-style suffix marks an alternative solution to the same problem.
 - `prompts/` holds the specs for producing solutions. These are the source of truth for style and visualization rules:
   - `prompt_java_extract_img.txt`: creating a Java solution (from a screenshot or pasted code in any language).
-  - `prompt_python_extract_img.txt`: creating a Python solution.
+  - `prompt_python_extract_img.txt`: creating a Python solution (from a screenshot or pasted code in any language).
   - `debug_direct_prompt.txt`: the terse bug-review style to use when asked to find a bug.
 - `archive_prompt/` holds dated snapshots of older prompt versions (`...YYMMDD.txt`). Don't edit or follow them.
 - `z_test_file/`, `basic_python_ops/`, `z_claude_suggestions/` are personal scratch folders.
@@ -32,12 +32,13 @@ python3 two_pointers_python/lc_15_3sum.py   # Python 3.10
 
 When asked to create a solution file, read the matching prompt in `prompts/` and follow it fully. It covers comments, log format, test layout and file structure. The rules that matter most across the repo:
 
-- **Never change the original algorithm.** Translate, comment and add prints only. Explain quirks in comments; don't "fix" them.
+- **Never change the original algorithm.** Translate, comment and add prints only. Don't "fix" quirks: keep the code as it is and add an `Original-code quirk:` comment that explains why it still works and writes out the usual interview form as code.
 - **Every file is self-contained.** Never import from another file in this repo, even when an identical helper exists elsewhere: copy it in. Standard-library imports only.
 - **Java files** have one top-level `public class <FileName>`, with `Solution`, node classes and helpers nested as `static` members (every file has a `Solution`, so nesting avoids duplicate-class clashes in a folder). The first line is `// Run: java <FileName>.java`.
 - **Print-only loops** (e.g. the `indexedView` index-labelled array view) go in private print-only helpers, never inside the solution method. Print-only code must never feed back into the solution logic.
 - **Java code follows Java naming conventions**: camelCase for variables, parameters, fields and methods; PascalCase for classes, interfaces, enums and records; UPPER_SNAKE_CASE only for `static final` constants; never lower snake_case. The outer public class keeps the `Lc<num>_<PascalCaseName>` file-name form.
-- When a Java file is a translation of a Python file in the paired folder, match it line for line and keep the original variable names, converted to Java case (`time_to_target` → `timeToTarget`). `// Python:` comments and the Python block comment keep the original snake_case.
+- **Python code follows Python conventions (PEP 8)**: snake_case for variables, parameters, functions and methods; PascalCase for classes; UPPER_SNAKE_CASE only for module-level constants; never camelCase, even when the original (Java or Python) uses it. Short names such as `l`, `r`, `res` are kept. The exception is the LeetCode signature: method and parameter names of `Solution` (and design-problem classes) stay exactly as in LeetCode's Python template (`checkInclusion`, `numCourses`).
+- When one file is a translation of the other (Java of Python, or Python of Java), match it line for line and keep the original variable names, converted to the target language's case (`time_to_target` ↔ `timeToTarget`, `s1Count` ↔ `s1_count`). Comments that show the original code (`// Python:`, `# Java:`) and the block comment / docstring holding the other language keep that language's names.
 
 ## Updating the prompts
 

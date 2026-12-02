@@ -70,8 +70,12 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
        ```
        Use a `record` only if a String key cannot do the job, e.g. the code must read the tuple's parts back out of the keys. Never use `int[]` as a HashMap key or HashSet element, because arrays compare by reference.
      * Never compare two boxed `Integer` / `Long` values with `==`; use `.equals()` or unbox to `int` first. Comparing a boxed value with an `int` (e.g. `map.get(k) == 0`) is fine, because Java unboxes it.
+     * Comparing whole collections or arrays (Python `d1 == d2`, `list1 == list2`, `set1 == set2`) → `map1.equals(map2)` / `list1.equals(list2)` / `set1.equals(set2)` for collections, `Arrays.equals(a, b)` for arrays, never `==` (which only checks whether they are the same object). Add a `// Java note:` saying so.
      * Strings built in loops → `StringBuilder`. `ord(c) - ord('a')` → `c - 'a'`.
-     * `sum(...)`, `max(list)`, `min(list)` over a whole array or list → a plain for loop, not `Arrays.stream(...).sum()`. `max(a, b)` → `Math.max(a, b)`.
+     * `sum(...)` over a whole array or list → a plain for loop, not `Arrays.stream(...).sum()`. `max(a, b)` → `Math.max(a, b)`.
+     * `max(...)` / `min(...)` over a whole collection:
+       * dict values or a list (`max(d.values())`, `min(d.values())`, `max(nums)` where `nums` is a Java `List`) → `Collections.max(map.values())` / `Collections.min(map.values())` / `Collections.max(list)` / `Collections.min(list)`, which are common in Java interview code. Add a `// Java note:` that it scans every value like Python's `max()` / `min()`, throws `NoSuchElementException` on an empty collection (say why it cannot be empty at that point, or guard it), and returns an `Integer` that unboxes into an `int`.
+       * an `int[]` (or other primitive array) → a plain for loop, not `Arrays.stream(...).max()`, because `Collections.max` does not accept arrays and the loop is what interview code uses.
      * Converting a `List<Integer>` to `int[]` (or similar) → create the array and fill it with a plain for loop, not streams.
      * Result lists: `List[List[int]]` → `List<List<Integer>>`, with a `// Java note:` that collections hold `Integer`, not `int`. `res.append([a, b, c])` → `res.add(Arrays.asList(a, b, c))`, with a `// Java note:` that `Arrays.asList` returns a fixed-size list and `List.of(...)` also works. A copy of a list that keeps changing (`path.copy()`, `path[:]`, `list(path)` in backtracking) → `res.add(new ArrayList<>(path))`, because adding `path` itself stores a reference to a list that keeps changing.
      * `nums.sort()` → `Arrays.sort(nums)`, with a `// Java note:` that it sorts in place, so the caller's array changes too. `sorted(nums)` with no key → copy first with `Arrays.copyOf(nums, nums.length)`, then sort the copy.
@@ -97,7 +101,19 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
    * A `// Java note:` may also name the shorter built-in alternative to an explicit line (for example `merge`, `computeIfAbsent`, `addAll`, `Comparator.comparingInt`, streams), so I recognise it when I see it elsewhere. The code itself still uses the explicit form.
    * Use `// Java note:` only for points about Java itself (types, boxing, overflow, library behaviour, differences from Python). Points about the algorithm go in plain comments.
    * Add Java notes only where they genuinely help; do not annotate every line.
-   * **Original-code quirks:** when the original differs from the form usually seen in interviews (e.g. a condition order that relies on an invariant, such as checking `nums[l] == nums[l - 1]` before `l < r`), or leaves out a step a reader might expect (e.g. only `l` skips duplicates, not `r`), keep the code exactly as it is and add a comment explaining why it is still correct. You may show the common interview form in the comment, but never change the code to it.
+   * **Original-code quirks:** when the original differs from the form usually seen in interviews (e.g. a condition order that relies on an invariant, such as checking `nums[l] == nums[l - 1]` before `l < r`), or leaves out a step a reader might expect (e.g. only `l` skips duplicates, not `r`), keep the code exactly as it is and add an `// Original-code quirk:` comment directly above it that does two things:
+     1. explains why the original is still correct, and
+     2. shows what the usual interview form would look like, written out as code in the comment, so I can recognise both forms.
+
+     Never change the code to the usual form. Example:
+     ```java
+     // Original-code quirk: nums[l] == nums[l - 1] is checked before l < r. This is still safe
+     // because l only moves while l < r holds, so l never passes r and nums[l] is always
+     // inside the array when it is read.
+     // Usual interview form (bounds check first):
+     //     while (l < r && nums[l] == nums[l - 1]) {
+     while (nums[l] == nums[l - 1] && l < r) {
+     ```
 
 4. **Keep the original algorithm unchanged**
 
@@ -125,7 +141,9 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
    * **Branch echo:** when entering an important `if` or `else`, first print the condition that holds, written as code with no indent, e.g. `"cnt != 0"` in the `if` and `"cnt == 0"` in the `else`.
    * **Print-only `else` branches:** for each important `if` without an `else`, add an `else` that only prints why the condition is false. If it can be false for more than one reason (e.g. `!q.isEmpty() && q.peek()[1] == time`), use a nested print-only `if` / `else` that explains each case separately, e.g. `"  cooldown queue is empty -> nothing to bring back"` vs `"  front of queue [2, 3] is still cooling down -> cooldown ends at time 3 (2 more unit(s))"`. These branches contain only prints and comments, never solution logic.
    * **`continue`, `break`, early `return`:** nothing after these statements runs, so print the statement as code (e.g. `"continue"`) just before it, together with anything the rest of the iteration would have printed (such as the end-of-iteration state).
-   * **Why a loop ended:** after each important `while` loop, add print-only code that prints the condition that ended it (the opposite of the loop condition) as code, then an explanation, e.g. `"l >= r"` and `"  pointers met -> no pairs left for a = -2"`. If the loop condition has more than one part (e.g. `nums[l] == nums[l - 1] && l < r`), use a print-only `if` / `else` that explains each way the loop can end. Like print-only `else` branches, this code contains only prints and comments.
+   * **Why a loop ended:** after each important `while` or `for` loop, add print-only code that prints the condition that ended it (the opposite of the loop condition) as code, then an explanation, e.g. `"l >= r"` and `"  pointers met -> no pairs left for a = -2"`, or `"i >= s1.length()"` and `"  all 2 letters of s1 are counted"`. If the loop condition has more than one part (e.g. `nums[l] == nums[l - 1] && l < r`), use a print-only `if` / `else` that explains each way the loop can end. If a loop can also end with `break`, use a print-only flag so the condition line only prints when there was no `break`. Like print-only `else` branches, this code contains only prints and comments.
+   * **Every loop prints inside the loop, including setup loops.** A loop that builds the starting state before the main loop (counting the letters of `s1`, filling a map, building prefix sums, ...) follows the same format as the main loop: a `===` heading line before it saying what it builds, a `---` header for each pass, a code echo for each change, and a "why the loop ended" line after it, followed by the resulting state. Never replace a loop's trace with one summary print after the loop, e.g. `"s1Count[s1.charAt(i) - 'a']++, s2Count[s2.charAt(i) - 'a']++  (for i in 0..n1-1)"`.
+     * A loop over a fixed range that always runs many passes doing the same small thing (e.g. 26 passes, one per letter) may print one compact line per pass instead of the three-line code echo. The line holds the header, the condition as code, the values with their names, and the change, e.g. `"--- i = 2 --- s1Count[i] == s2Count[i]: s1Count['c'] = 0 (in s1) == s2Count['c'] = 0 (in window) -> matches++ -> matches: 0 -> 1"`.
    * **Before → after:** when a value changes, show both, e.g. `"(3) -> ran 1 copy -> 2 copies left"`. Rebuild the "before" value from existing variables (e.g. `cnt + 1`, `l - 1`) rather than adding new variables.
    * **Name inline objects so they can be printed:** when an object is created inside a call, such as `q.offer(new int[]{cnt, time + n});`, store it in a local variable first, keep the original one-line form as a comment directly above, and print the variable with `Arrays.toString`. This must not change what is stored or the order of operations. The code echo prints the original one-line form, as described above.
    * **Print-only variables:** a local variable used only for printing is allowed when it has a `// Print-only:` comment and the solution logic never reads it. For index or pointer problems (two pointers, binary search, sliding window), build an index-labelled view of the array, e.g. `[0]=-2  [1]=-1  [2]=-1`, by calling the `indexedView` helper below once after the last change to the array's order (e.g. right after sorting), store it in a print-only `String` variable such as `String numsWithIndex = indexedView(nums);`, and print it in each iteration header so `l` / `r` / `mid` can be read off directly. If the array changes during the algorithm, print it with `Arrays.toString` after each change instead.
@@ -133,6 +151,11 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
    * **End:** print the final answer with a one-line explanation before returning.
    * Don't build optional text with a ternary that appends an empty string (`+ (x ? "" : " ...")`); use separate prints in `if` / `else` branches instead. Branch echoes and print-only `else` branches also stay as `if` / `else`, so each branch can print its own condition as code. The ternary rule in step 2 applies to solution code only.
    * Labels name what the structure holds, e.g. `cooldown queue [cnt, idleTime]` or `res (triplets found)`.
+   * **Name exactly which values are compared, never a vague word.** When a print or a comment talks about values that change, are compared, or become equal, write the variable and the entry (with the actual key or letter filled in), the value, and what that value means, instead of a generic word like "counts", "values", or "the sums". This applies to the explanation lines in the log, the comments on branches, and the classic-pattern comment at the top.
+     * Vague: `"  counts just became equal (1)"`, `// The counts were equal before this add.`
+     * Explicit: `"  s1Count['b'] = 1 (in s1) == s2Count['b'] = 1 (in window) -> 'b' now matches"`, `// s1Count[index] and s2Count[index] were equal before this add, and now s2Count[index] is one higher: the window has one too many of this letter.`
+     * When a value changed in this step, show it before and after with its name, e.g. `"  before the add: s1Count['x'] = 0 (in s1) == s2Count['x'] = 0 (in window)"`, then `"  now: s2Count['x'] = 1 = s1Count['x'] + 1"`.
+     * In print-only helpers that list differences, label each side, e.g. `'a' (s1: 1, window: 0)` rather than `'a' (1 vs 0)`.
 
    Example of this format (LeetCode 621, Task Scheduler):
 
@@ -163,8 +186,27 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
 
    * For simple problems involving arrays, strings, sets, hash maps, counters, pointers, sliding windows, etc.:
      * Add the print statements directly inside the original method.
-     * Do NOT create a separate visualization/helper method just for printing.
-     * Exception: a loop that exists only to build or print text (for example, the index-labelled view) never goes inside the solution method. Put it in a `private static` print-only helper method of the outer public class that returns the text (or prints it), and call that helper from the solution. This keeps the solution method showing only the algorithm's own loops.
+     * **Print helpers follow the "more than twice" rule:**
+       * Explanation text that is built **once or twice** stays inline in the print statements. Do not create a helper for it.
+       * Explanation text that would be built **more than twice** (three or more times), even with different values, goes in a small `private static` print-only helper of the outer public class that **returns** the text, and the prints call it. Typical cases: naming an entry with its value (`s1Count['c'] = 0 (in s1)`), showing an entry's change (`s2Count['x'] (in window): 0 -> 1`), or comparing two named entries (`s1Count['c'] = 0 (in s1) == s2Count['c'] = 0 (in window)`).
+       * A loop that exists only to build or print text (for example, the index-labelled view) always goes in a print-only helper, even when it is used only once, so the solution method shows only the algorithm's own loops.
+     * Rules for every print helper:
+       * Text helpers only build and return a `String`. They never print, never change anything, and the solution logic never calls them.
+       * They take the values to show as parameters rather than reading the solution's data structures, so they can also show a value from before a change, e.g. `pair(c, s1Count[index], s2Count[index] - 1)`.
+       * Each one gets a `// Print-only helper:` comment with an example of the text it returns.
+       * Code echoes and branch echoes (`"s1Count[index] == s2Count[index]"`, `"matches++"`) stay as plain string literals in the solution method, so each log line can still be matched to the line of code it describes. Helpers build only the indented explanation lines.
+       * Keep them small (a handful of lines each).
+
+       Example (LeetCode 567):
+       ```java
+       // Print-only helper: names one entry of a count array with its value and what it counts,
+       // e.g. s1Count['c'] = 0 (in s1).
+       // It does NOT take part in the solution logic; it only builds text to print.
+       private static String entry(String name, char letter, int value, String where) {
+           return name + "['" + letter + "'] = " + value + " (in " + where + ")";
+       }
+       ```
+       used as `System.out.println("  before the add: " + pair(entering, s1Count[index], s2Count[index] - 1));`.
    * For problems involving structures that are difficult to visualize directly, such as:
      * nested arrays / matrices / boards
      * trees
@@ -175,7 +217,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
      * other complex data structures
 
      a small `static` print-only helper method is allowed **only when it genuinely makes the data structure or algorithm state easier to visualize**.
-   * Do not create helper methods unnecessarily.
+   * Do not create helper methods unnecessarily: a print helper for text built only once or twice is unnecessary (see the "more than twice" rule above).
    * Do not create a helper method that duplicates the algorithm.
    * Visualization helpers should only print/display state; they must not perform the solution logic.
    * Print arrays with `Arrays.toString(...)` and 2D arrays with `Arrays.deepToString(...)`, never the raw array (which prints something like `[I@1b6d3586`).
@@ -324,6 +366,25 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
     }
 ```
 
+   When the pointers move over a `String` instead (e.g. sliding window over characters), use this `String` version instead, with the same rules:
+
+```java
+    // Print-only helper: shows each character with its index, e.g. [0]=a  [1]=b  [2]=c,
+    // so pointers such as l and r can be read off directly.
+    // It does NOT take part in the solution logic; it only builds text to print.
+    // (Same idea as the int[] indexedView, but for a String.)
+    private static String indexedView(String s) {
+        StringBuilder view = new StringBuilder();
+        for (int k = 0; k < s.length(); k++) {
+            if (k > 0) {
+                view.append("  ");
+            }
+            view.append("[" + k + "]=" + s.charAt(k));
+        }
+        return view.toString();
+    }
+```
+
 6. **Include a Python version in a comment**
 
    Right above `public static void main`, add a block comment (`/* ... */`) containing a Python version of the same algorithm:
@@ -355,6 +416,24 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
    * Make Test 1 a small input that goes through as many branches as possible (including the print-only `else` branches and every way each loop can end), and leave only Test 1 active.
    * Above Test 1, add a comment listing the branches it reaches, e.g. `// Test 1 hits every branch: i == 0, duplicate a skipped, threeSum > 0, threeSum < 0, threeSum == 0, ...`. If a branch cannot be reached with a small input, say which one.
    * Write the remaining tests out in full but comment them out, so one run prints one readable trace and I can uncomment the others when I need them.
+   * **Rare branches get their own tests.** Look for branches that ordinary inputs rarely reach and that are easy to misread or forget, typically an `else if` that only fires in one exact situation (e.g. `s1Count[index] + 1 == s2Count[index]`, which needs the letter to be matching right before the change). For each one, add a short dedicated test that reaches it, as small as possible (3-4 characters or elements).
+     * Above these tests, add one commented block that says, for each rare branch, the exact situation that makes it fire and why ordinary inputs rarely reach it.
+     * Above each test, say which branch it hits, at which step, with the actual values, e.g. `at r = 2, 'c' (not in s1) enters -> s1Count['c'] + 1 == s2Count['c'] (0 + 1 == 1)`.
+     * When a rare branch looks like it leads to one answer but the final answer is the other (e.g. `matches` goes down, yet the result is still `true`), add a test that shows this too.
+   * **Flag the best test for the hardest part.** The smallest test that shows the hardest-to-understand branches (ideally all of them in one step) starts its comment with `Best test to start with:` and a short reason.
+   * **Suggested order:** directly below `Solution solution = new Solution();`, add one line that is easy to spot, listing the order to go through the tests, with the rare-branch test labelled, e.g.
+     `// >>> SUGGESTED ORDER: 4, 9 (the rare + 1 / - 1 branches), 1, 2, 3, 10, 11, 12, 6, 5, 7, 8 <<<`
+     Order the tests by what each one teaches:
+     1. the smallest test that runs the whole method through its common branches,
+     2. the test for the rare, hard-to-understand branches,
+     3. Test 1 (every branch in one trace),
+     4. the LeetCode examples,
+     5. the other single-branch tests,
+     6. edge cases where the main loop barely runs (empty input, `s1` longer than `s2`, equal lengths),
+     7. longer inputs last.
+
+     Test 1 stays the only active test; the order line is a reading guide for which test to uncomment next.
+   * Run every test and check from the log that it reaches the branches its comment claims.
    * Above any test that checks a specific edge case, add a one-line comment saying what it checks. In a commented-out test, comment out that line too, so it starts with `// //`.
    * Inputs outside LeetCode's constraints (e.g. an empty array) are allowed only when the code still handles them; label them `Outside LeetCode's constraints (...)`.
    * Work out each expected output by tracing this code, and write it in the order this code returns it, even when LeetCode accepts any order.
@@ -437,10 +516,10 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
    * fix obvious OCR/syntax mistakes
    * translate to Java using the closest equivalent data structures and the explicit style rules in step 2
    * improve formatting/indentation
-   * add beginner-friendly comments, `// Java note:` comments, and `// Python:` comments
+   * add beginner-friendly comments, `// Java note:` comments, `// Python:` comments, and `// Original-code quirk:` comments
    * add useful `System.out.println()` statements for visualization, following the log format in step 5
    * add print-only `else` branches, print-only loop-exit explanations, and print-only variables, and store an inline-created object in a local variable so it can be printed (step 5)
-   * add a small print-only visualization helper when a complex data structure genuinely benefits from one
+   * add a small print-only visualization helper when a complex data structure genuinely benefits from one, and print-only text helpers for explanation text built more than twice (step 5)
    * add the input-building/printing helpers allowed in step 7
    * add ready-to-run test cases
 
@@ -449,7 +528,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
    * optimize
    * refactor the algorithm
    * replace the approach
-   * "fix" an original quirk into the common interview form (explain it in a comment instead, as in step 3)
+   * "fix" an original quirk into the usual interview form (explain it and show the usual form in a comment instead, as in step 3)
    * change data structures beyond mapping them to their Java equivalents
    * change time/space complexity
    * introduce a different solution

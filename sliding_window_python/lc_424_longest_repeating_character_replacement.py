@@ -25,14 +25,13 @@ class Solution:
             # Everything else would need to be replaced to make
             # the whole window consist of the same character.
             #
-            # If that number of replacements is greater than k,
+            # While that number of replacements is greater than k,
             # move the left pointer forward to shrink the window.
             #
-            # We use "if" here instead of "while", as allowed in
-            # the requested version. Each new character can make
-            # the window exceed the allowed replacement count by
-            # at most one.
-            if (r - l + 1) - max(count.values()) > k:
+            # "while" (not "if") keeps shrinking until the window
+            # is valid again, so after the loop s[l:r + 1] is always
+            # a valid window.
+            while (r - l + 1) - max(count.values()) > k:
                 count[s[l]] -= 1
                 l += 1
 
