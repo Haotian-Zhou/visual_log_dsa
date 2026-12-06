@@ -25,6 +25,18 @@ public class Lc424_LongestRepeatingCharacterReplacement {
     static class Solution {
 
         // Classic pattern: Sliding Window (variable size) + Hash Map counting.
+        //
+        // ############################################################################
+        // ###                                                                      ###
+        // ###   >>>  THE WINDOW IS ALWAYS VALID  <<<                               ###
+        // ###                                                                      ###
+        // ###   Habit for every sliding-window problem:                            ###
+        // ###     grow r -> WHILE (window invalid) shrink l -> record the answer   ###
+        // ###   Use `while`, never `if`, so s[l..r] is a real answer when you      ###
+        // ###   record it.                                                         ###
+        // ###                                                                      ###
+        // ############################################################################
+        //
         // Main idea: the window s[l..r] is valid when
         //     window length - (count of its most frequent character) <= k,
         // because every character that is not the most frequent one must be replaced.
@@ -92,8 +104,13 @@ public class Lc424_LongestRepeatingCharacterReplacement {
                 //
                 // While that number of replacements is greater than k,
                 // move the left pointer forward to shrink the window.
-                // "while" (not "if") keeps shrinking until the window is valid again,
-                // so after the loop s[l..r] is always a valid window.
+                //
+                // ########################################################################
+                // ###   >>>  THE WINDOW IS ALWAYS VALID  <<<                           ###
+                // ###   `while` (not `if`) keeps shrinking until the window is valid   ###
+                // ###   again, so after this loop s[l..r] is ALWAYS a valid window.    ###
+                // ########################################################################
+                //
                 // Python: while (r - l + 1) - max(count.values()) > k:
                 // Java note: Collections.max scans every value, like Python's max(). It throws
                 // NoSuchElementException on an empty collection, but count always holds s[r] here.

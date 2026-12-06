@@ -1,0 +1,119 @@
+Given my own wrong attempt at a LeetCode problem (pasted code or a screenshot, in Java or any other language), create a Java file that keeps my attempt exactly as written and shows, step by step, why it fails. Do the following:
+
+1. **Identify the problem and extract the code**
+
+   * Work out which LeetCode problem it is (number and title) from the method signature, my message, or the code. If it is unclear, ask.
+   * Extract the code exactly as written. Fix only obvious OCR mistakes when it comes from a screenshot, or an obvious copy-paste cut (e.g. the method's missing closing brace). Say in the header comment which code was added this way, so it is not mistaken for part of the bug.
+   * If the attempt is not in Java, translate it to Java statement by statement, following step 2 of `prompts/prompt_java_extract_img.txt`.
+
+2. **Never fix my code**
+
+   * The code in `Solution` stays exactly as I wrote it, bug included. Add only comments, print statements, and print-only code.
+   * The fix is shown as code inside a comment (step 5), never applied.
+
+3. **Find out why it fails before writing anything**
+
+   * In the scratchpad (never in the repo), write a small script that runs my attempt next to a simple, obviously correct reference (brute force is fine), over every small input (for strings: every string up to length 6 over 3-5 letters; for arrays: small lengths and small value ranges).
+   * From that, find:
+     * the **smallest failing input**, and a few others (shortest, with few distinct values, longer ones where the error is bigger),
+     * **how** it fails: answer too big, too small, wrong order, crash, infinite loop, or too slow (TLE),
+     * which inputs still **pass**, including the LeetCode examples, and why,
+     * any **secondary problems** (e.g. removing a value that is not in the set, an index that can go out of bounds), even when they do not change the answer.
+   * Work out the **root cause** as one sentence (e.g. "`if` instead of `while`: l moves only one step per repeat") and the **smallest fix** to my code (usually one line). Check the fix with the same script.
+   * Every claim that ends up in a comment (step numbers, indexes, which characters are left over, "always too big") must come from running code, not from a guess.
+
+4. **File location and name**
+
+   * Folder: `<topic>_java/my_wrong_attempts/`, where `<topic>` is the pattern the problem belongs to (the pattern my attempt was going for), e.g. LeetCode 3 → `sliding_window_java/my_wrong_attempts/`. If the problem's correct solution already exists in the repo, use that solution's topic folder. If I name a folder that does not match the pattern (e.g. `two_pointers_java` for a sliding-window problem), point out the mismatch and ask before creating it. Create the `my_wrong_attempts/` folder if it does not exist.
+   * File name: `Lc<num>_<ProblemNameInPascalCase>_WrongAttempt<n>.java`, numbered from 1: my first wrong attempt at a problem is `_WrongAttempt1`, the next `_WrongAttempt2`, and so on. Before naming the file, list `my_wrong_attempts/` and use the next free number for that problem.
+   * The public class name equals the file name. The first line is `// Run: java <FileName>.java`.
+   * Everything else about the file structure follows step 8 of `prompts/prompt_java_extract_img.txt` (one top-level class, nested `Solution`, self-contained, standard-library imports only).
+
+5. **Header comment: what was wrong**
+
+   Above `static class Solution`, put the LeetCode number, title and a one-line problem statement, then a clearly marked block with these parts, in this order:
+
+   ```java
+   // LeetCode 3. Longest Substring Without Repeating Characters
+   // Return the length of the longest substring of s whose characters are all different.
+   //
+   // ===================== MY WRONG ATTEMPT (fails on LeetCode) =====================
+   // The code below is kept exactly as I wrote it. Only comments and prints were added,
+   // so the trace shows where and why it goes wrong.
+   //
+   // Pattern I was going for: <classic pattern + the plan in 2-4 lines>
+   //
+   // THE BUG: <root cause in a few words, e.g. `if` instead of `while`>.
+   //   <What the buggy line does, and the exact condition under which that is not enough.>
+   //   <Walk through the smallest failing input step by step with real indexes and values,
+   //    ending with "the code returns X, but the real answer is Y (<the substring/subarray>)".>
+   //   In short: <one or two sentences>.
+   //
+   // Why many tests still pass (including <which LeetCode examples>):
+   //   - <each reason, with an example input and the step where it happens>
+   //   The answer goes wrong only when <exact condition>.
+   //
+   // A second, smaller problem: <only if there is one; with an example input and step>
+   //
+   // THE FIX: <the change in words>:
+   //     <the fixed lines, written out as code>
+   // <Why the fix makes the invariant hold again.>
+   // Time (fixed version): O(...): <reason>. Space: O(...): <reason>.
+   // =================================================================================
+   ```
+
+   * Put a `// BUG:` comment directly above the line that causes the failure, saying what it does and pointing to THE FIX.
+   * Original-code quirks that are not the bug (e.g. starting with the first element already in the window) still get an `// Original-code quirk:` comment as in step 3 of `prompts/prompt_java_extract_img.txt`, saying the quirk is fine, so the reader can tell quirks from the bug.
+
+6. **Visualization: show the bug happening**
+
+   Follow the log format in step 5 of `prompts/prompt_java_extract_img.txt` (start state, `===` headers, code echoes, branch echoes, print-only `else` branches, why a loop ended, end-of-iteration state, `indexedView`). Then add print-only code that makes the bug visible at the step where it happens:
+
+   * **Before the buggy line:** print which case this step is in, e.g. "the old copy is s[l] itself -> removing s[l] once is exactly right" vs "BUG AHEAD: the window must move past index 2 (l should become 3), but this `if` moves l only once -> s[1..1] = "b" stays behind".
+   * **After the buggy line:** print what is now inconsistent, e.g. "the old 'c' (index 2) is STILL inside the window s[1..3] -> the window has a repeat".
+   * **A check line each iteration:** compare the value my code uses (e.g. `winSet.size()` or the window length `r - l + 1`) with the real value, and print `OK: ...` or `WRONG: ...` together with what causes the difference. Match the wording to the direction of the error:
+     * too big: `"WRONG: winSet.size() = 4 > 3 -> stale characters still in winSet: [b]"`,
+     * too small: `"WRONG: window length 2 < 3 -> dropped by the restart: s[1..1] = \"b\""`.
+   * When a pointer is assigned rather than stepped (e.g. `l = r`), keep its old value in a print-only variable so the echo can show before -> after (`"  l: 0 -> 2, r = 2"`).
+   * The real value may be computed by a small print-only check helper (e.g. a backward scan for the longest valid substring ending at r). Mark it as a check for the log only, keep it a handful of lines, and never let the solution call it. This is the one place a correct computation is allowed, because comparing against it is the point of the file.
+   * Print-only helpers follow the rules of step 5 of `prompts/prompt_java_extract_img.txt` (they take values as parameters, never change anything, get a `// Print-only helper:` comment with an example).
+   * When a library call behaves differently from what I may expect in the buggy state (e.g. `HashSet.remove` on a missing value returns false silently), print it and add a `// Java note:`.
+   * End with `"Final result: " + res + " (what this wrong attempt returns)"`.
+
+7. **Clean Java copy and Python block**
+
+   Right above `main`, add both comment blocks from step 6 of `prompts/prompt_java_extract_img.txt`, in the same order:
+
+   * **Clean Java copy** (`/* // Java Solution ... */`): my attempt exactly as I wrote it, **bug included**, with no comments or prints, so I can see my whole attempt at a glance. No `// BUG:` comments and no fix in it; the fix stays in the header comment only. Check that it returns the same results as the traced `Solution`, wrong answers included.
+   * **Python block** (`/* # Python Solution ... */`): my attempt (or its faithful Python translation). It must behave exactly like the Java, bug included: map calls whose behaviour differs (e.g. Java `set.remove` on a missing value does nothing → Python `discard`, not `remove`; Java `arr1.equals(arr2)` on arrays compares references → Python `a is b`, not `a == b`, which would compare contents and hide the bug).
+
+8. **Test cases**
+
+   Use the test format of step 7 of `prompts/prompt_java_extract_img.txt` (one `Solution` object, direct calls, only Test 1 active, the others written out and commented out), with these changes:
+
+   * **Test 1 is the smallest failing input**, starting its comment with `Best test to start with:`. Its comment lists the steps where the bug happens and the branches it reaches, and names the branches it does not reach and which test covers them.
+   * **Test 2 reaches every branch** (every case of the bug check in step 6) in one trace, if Test 1 does not. Find it with the scratchpad script; it may be a bit longer.
+   * Then: other failing inputs (few distinct values, the error growing on longer inputs), the LeetCode examples, passing inputs that show each reason in "Why many tests still pass", a test for each secondary problem, edge cases (empty input, one element), and longer inputs last.
+   * **Expected-output comments show both values:**
+     * failing: `// 4  (WRONG: correct is 3, "abc" or "cde")`, listing every correct answer of that length,
+     * passing: `// 3  (correct)`, with the comment above saying why it passes (e.g. "PASSES even though the bug fires: at r = 7 ... but res is already 3").
+   * Add the `// >>> SUGGESTED ORDER: ... <<<` line under `Solution solution = new Solution();`: the best test, the every-branch test, other failing tests, passing tests (LeetCode examples first), secondary problems, edge cases, longer inputs.
+
+9. **Verify before handing it over**
+
+   * Run the file (`java <path>/<FileName>.java`) and read the Test 1 log.
+   * Copy the file to the scratchpad, uncomment every test there, run it, and check that each result matches its expected-output comment.
+   * Check every step-level claim in the comments (indexes, values, which characters are left over, "passes because ...") against that log, and fix the comment wherever the log disagrees. Never edit the repo file just to run the tests.
+
+10. **Response**
+
+   After writing the file (do not paste the whole file into the reply), reply with:
+
+   * the file path and run command,
+   * why it fails in a few sentences, using the smallest failing input with the returned vs correct value,
+   * the fix (the changed line),
+   * anything notable: why the LeetCode examples still pass, secondary problems, and any test-layout choice that differs from the usual rules.
+
+11. **Most important constraint**
+
+   **Never fix my attempt in the code.** The file exists to show my mistake. Explain it in comments, show it in the log, and write the fix only inside a comment.

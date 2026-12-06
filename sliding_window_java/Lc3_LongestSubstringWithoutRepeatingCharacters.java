@@ -167,10 +167,10 @@ public class Lc3_LongestSubstringWithoutRepeatingCharacters {
         // System.out.println("Test 2: " + solution.lengthOfLongestSubstring(s2));    // 1
         // System.out.println("-----------------");
 
-        // The answer must be a substring, not a subsequence: "wke", not "pwke"
-        String s3 = "pwwkew";
-        System.out.println("Test 3: " + solution.lengthOfLongestSubstring(s3));    // 3
-        System.out.println("-----------------");
+        // // The answer must be a substring, not a subsequence: "wke", not "pwke"
+        // String s3 = "pwwkew";
+        // System.out.println("Test 3: " + solution.lengthOfLongestSubstring(s3));    // 3
+        // System.out.println("-----------------");
 
         // // Empty string: the for loop never runs
         // String s4 = "";
@@ -186,5 +186,13 @@ public class Lc3_LongestSubstringWithoutRepeatingCharacters {
         // String s6 = "dvdf";
         // System.out.println("Test 6: " + solution.lengthOfLongestSubstring(s6));    // 3
         // System.out.println("-----------------");
+
+        // String s7 = "abccde";
+        // System.out.println("Test 7: " + solution.lengthOfLongestSubstring(s7));
+        // System.out.println("-----------------");
+
+        String s8 = "abac";
+        System.out.println("Test 8: " + solution.lengthOfLongestSubstring(s8));
+        System.out.println("-----------------");
     }
 }

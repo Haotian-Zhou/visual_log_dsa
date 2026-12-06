@@ -158,9 +158,26 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
 
    Keep the output useful and readable. Do not print every variable if it does not help explain the algorithm.
 
-6. **Include a Java Translation**
+6. **Include a clean Python copy and a Java translation in comments**
 
-   Right above `if __name__ == "__main__":`, add a docstring comment block (`""" ... """`) containing a Java version of the same algorithm:
+   Right above `if __name__ == "__main__":`, add two docstring comment blocks (`""" ... """`), in this order: (a) the clean Python copy, then (b) the Java translation.
+
+   **(a) Clean Python copy**, so the whole solution can be read at a glance:
+
+   * The same code as `Solution`, line for line, with every comment, `print()` call, and print-only line removed: print-only variables, print-only `else` branches, loop-exit prints, and `indexed_view` calls all go. A value stored in a variable only so it can be printed goes back to its original inline form.
+   * Nothing else changes: same names, same structure, and original-code quirks stay as they are. It is the code I would submit on LeetCode.
+   * It holds `class Solution:` and anything the solution itself defines (nested functions stay nested, a Trie node class, ...). For design problems it holds the design class (e.g. `class LRUCache:`). Leave out print helpers, test code, imports, and LeetCode-provided classes (`ListNode`, `TreeNode`).
+   * Blank lines between steps are fine. No other comments.
+   * Format:
+     """
+     # Python Solution
+     class Solution:
+         # the solution's code, with no comments or prints
+     """
+   * Include only `# Python Solution` as the single comment line at the top of the Python code.
+   * Check it: copy the clean code into a scratchpad file, run it next to the traced `Solution` on the test inputs (or a sweep of small inputs), and check that every result matches. Never edit the repo file to run this check.
+
+   **(b) Java translation**, right below the clean Python copy, containing a Java version of the same algorithm:
 
    * If the screenshot is Java: the extracted original code (with only OCR fixes). If it compares two boxed `Integer` / `Long` values with `==` (e.g. `map.get(a) == map.get(b)`), write `.equals(...)` instead and say so in your response, because `==` on two `Integer` objects compares references and fails for values outside -128..127.
    * If the screenshot is another language: a faithful Java translation of the exact same algorithm.
@@ -289,6 +306,7 @@ if __name__ == "__main__":
    * improve formatting/indentation
    * add beginner-friendly comments, `# Original-code quirk:` comments, and `# Java:` (or other source-language) comments
    * add useful `print()` statements for visualization, following the log format in step 5
+   * add the clean Python copy and the Java translation as docstring comments (step 6)
    * add print-only `else` branches, print-only loop-exit explanations, and print-only variables (step 5)
    * add a small print-only visualization helper when a complex data structure genuinely benefits from one, and print-only text helpers for explanation text built more than twice (step 5)
    * add the input-building/printing helpers allowed in step 7

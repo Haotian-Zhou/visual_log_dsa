@@ -24,6 +24,7 @@ python3 two_pointers_python/lc_15_3sum.py   # Python 3.10
 - `prompts/` holds the specs for producing solutions. These are the source of truth for style and visualization rules:
   - `prompt_java_extract_img.txt`: creating a Java solution (from a screenshot or pasted code in any language).
   - `prompt_python_extract_img.txt`: creating a Python solution (from a screenshot or pasted code in any language).
+  - `prompt_java_wrong_attempt.txt`: turning one of my own wrong attempts into a Java file that keeps the attempt unchanged and shows why it fails. These go in `<topic>_java/my_wrong_attempts/` as `Lc<num>_<PascalCaseName>_WrongAttempt<n>.java`, numbered from 1.
   - `debug_direct_prompt.txt`: the terse bug-review style to use when asked to find a bug.
 - `archive_prompt/` holds dated snapshots of older prompt versions (`...YYMMDD.txt`). Don't edit or follow them.
 - `z_test_file/`, `basic_python_ops/`, `z_claude_suggestions/` are personal scratch folders.

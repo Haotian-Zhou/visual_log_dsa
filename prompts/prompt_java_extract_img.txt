@@ -389,9 +389,27 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
     }
 ```
 
-6. **Include a Python version in a comment**
+6. **Include a clean Java copy and a Python version in comments**
 
-   Right above `public static void main`, add a block comment (`/* ... */`) containing a Python version of the same algorithm:
+   Right above `public static void main`, add two block comments (`/* ... */`), in this order: (a) the clean Java copy, then (b) the Python version.
+
+   **(a) Clean Java copy**, so the whole solution can be read at a glance:
+
+   * The same code as `Solution`, line for line, with every comment, print statement, and print-only line removed: print-only variables, print-only `else` branches, loop-exit prints, and `indexedView` calls all go. A named inline object that exists only so it can be printed goes back to its original one-line form (e.g. `q.offer(new int[]{cnt, time + n});`).
+   * Nothing else changes: same names, same structure, same explicit style, and original-code quirks stay as they are. It is the code I would submit on LeetCode.
+   * It holds `class Solution` (not `static`) and any helper methods or classes the solution itself defines (e.g. a helper method from a nested function, a Trie node class). For design problems it holds the design class (e.g. `class LRUCache`). Leave out print helpers, test code, and LeetCode-provided classes (`ListNode`, `TreeNode`).
+   * Blank lines between steps are fine. No other comments.
+   * Format:
+     /*
+     // Java Solution
+     class Solution {
+         // the solution's code, with no comments or prints
+     }
+     */
+   * Include only `// Java Solution` as the single comment line at the top of the Java code.
+   * Check it: copy the clean code into a scratchpad file, compile it, and run it next to the traced `Solution` on the test inputs (or a sweep of small inputs). Every result must match. Never edit the repo file to run this check.
+
+   **(b) Python version**, right below the clean Java copy, containing a Python version of the same algorithm:
 
    * If the screenshot is Python: the extracted original code (with only OCR fixes).
    * If the screenshot is another language: a faithful Python translation of the exact same algorithm.
@@ -478,7 +496,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
    * The first line of the file is a comment with the run command: `// Run: java <FileName>.java`
    * Then the imports. Always import everything the code uses: `import java.util.*;` plus anything else needed, so the file runs without me adding imports.
    * Every file is self-contained. Never import, extend, or call a class or method from another file in this project, even when another file already has the exact same helper: copy the helper into this file instead. Only import from the Java standard library (`java.util.*`, `java.util.function.*`, ...).
-   * Order inside the public class: print/build helpers (`printHeap`, `printQueue`, `center`, `indexedView`, `fmt`, `fmtList`, ...) → node classes and records → `Solution` → the Python comment block → `main`.
+   * Order inside the public class: print/build helpers (`printHeap`, `printQueue`, `center`, `indexedView`, `fmt`, `fmtList`, ...) → node classes and records → `Solution` → the clean Java comment block → the Python comment block → `main`.
    * If the solution uses `ListNode`, `TreeNode`, `Node`, or another LeetCode-provided class that is not shown, implement it to match LeetCode's definition.
 
 9. **Suggest a Java file name**
@@ -522,6 +540,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
    * improve formatting/indentation
    * add beginner-friendly comments, `// Java note:` comments, `// Python:` comments, and `// Original-code quirk:` comments
    * add useful `System.out.println()` statements for visualization, following the log format in step 5
+   * add the clean Java copy and the Python version as comments (step 6)
    * add print-only `else` branches, print-only loop-exit explanations, and print-only variables, and store an inline-created object in a local variable so it can be printed (step 5)
    * add a small print-only visualization helper when a complex data structure genuinely benefits from one, and print-only text helpers for explanation text built more than twice (step 5)
    * add the input-building/printing helpers allowed in step 7
