@@ -55,6 +55,44 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
      #     while l < r and nums[l] == nums[l - 1]:
      while nums[l] == nums[l - 1] and l < r:
      ```
+   * **Boundary operators (`<=` vs `<`, `>=` vs `>`):** when the choice changes the result, add a plain comment directly above the condition that says three things:
+     1. when the equality case happens, and why only then (e.g. `nums[m] == nums[l]` always means `m == l`, because all values in `nums` are unique),
+     2. why the chosen branch is the right one in that case (what is left to search on each side), and
+     3. a small input where the other operator gives a wrong answer, with that wrong answer.
+
+     Example (LeetCode 153):
+     ```python
+     # >= (not >) matters when m == l (a two-value window like [2, 1]):
+     #  - nums[m] == nums[l] always means m == l: all values in nums are unique.
+     #  - Left of m: nothing (m is the left edge). m itself: already in res.
+     #    Right of m: nums[r], the only value not checked yet -> l = m + 1 keeps it.
+     #  - With >, [2, 1] would do r = m - 1 = -1, end the loop and return 2 (wrong).
+     if nums[m] >= nums[l]:
+     ```
+     Add a test that reaches the equality case (see the rare-branch tests in step 7). When the operator choice does not change the result (e.g. the equal case already returned earlier), one short line saying so is enough, e.g. `# > (not >=): target == nums[mid] already returned above.`
+
+   * **Define coined terms:** when comments or log lines use a word that is not a standard term (e.g. "drop" for the spot where a rotated array goes down), define it once in a highlighted block directly above the classic-algorithm comment, framed by a `# ===== What "<term>" means =====` header line and a closing `# =====...` line. Keep it short and include:
+     1. what the term is, precisely (e.g. the gap between two neighbours, not a single element),
+     2. a small example with indexes, and
+     3. the facts about it that the code relies on (e.g. why `nums[l] <= nums[mid]` means there is no drop in `nums[l..mid]`).
+
+     Example (LeetCode 33):
+     ```python
+     # ============================== What "drop" means ==============================
+     # The drop is the one place in a rotated array where a value is followed by a SMALLER
+     # value. It is the gap between two neighbours, not a single element:
+     #     index:  [0] [1] [2] [3]   [4] [5] [6]
+     #     value:   4   5   6   7  ↘  0   1   2
+     #                          drop: 7 -> 0, between [3] and [4]
+     #  - Every value before the drop (4..7) is bigger than every value after it (0..2).
+     #  - The value right after the drop ([4] = 0) is the array's minimum.
+     #  - The drop never moves. A window nums[l..r] either contains it or is plain sorted.
+     #  - If the drop were between l and mid, nums[l] (before it) > nums[mid] (after it).
+     #    So nums[l] <= nums[mid] means no drop in nums[l..mid]: that half is sorted.
+     #  - An array that is not rotated has no drop.
+     # ================================================================================
+     ```
+     Then use the term only in that meaning in every comment and log line (e.g. never call the minimum itself "the drop"; it is "the value right after the drop").
 
 4. **Keep the original algorithm unchanged**
 

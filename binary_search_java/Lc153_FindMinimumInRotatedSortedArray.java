@@ -29,15 +29,29 @@ public class Lc153_FindMinimumInRotatedSortedArray {
     // Return its smallest value in O(log n) time.
     static class Solution {
 
+        // ============================== What "drop" means ==============================
+        // The drop is the one place in a rotated array where a value is followed by a SMALLER
+        // value. It is the gap between two neighbours, not a single element:
+        //     index:  [0] [1] [2] [3]   [4] [5] [6]
+        //     value:   4   5   6   7  ↘  0   1   2
+        //                          drop: 7 -> 0, between [3] and [4]
+        //  - Every value before the drop (4..7) is bigger than every value after it (0..2).
+        //  - The value right after the drop ([4] = 0) is the array's minimum.
+        //  - The drop never moves. A window nums[l..r] either contains it or is plain sorted.
+        //  - If the drop were between l and m, nums[l] (before it) > nums[m] (after it).
+        //    So nums[m] >= nums[l] means no drop in nums[l..m]: that half is sorted.
+        //  - An array that is not rotated has no drop.
+        // ================================================================================
+
         // Classic algorithm: Binary Search on a rotated sorted array.
         // Main idea: a rotated array is two sorted parts, e.g. [3, 4, 5 | 1, 2]. Every value of the
         // left part is bigger than every value of the right part, and the minimum is the first value
-        // of the right part (the "drop" point).
+        // of the right part (the value right after the drop).
         // Each pass looks at the window nums[l..r]:
         //  - nums[l] < nums[r]: the window has no drop, so it is plain sorted and nums[l] is its
         //    smallest value -> record it and stop.
         //  - otherwise check the middle value nums[m] (recording it in res first):
-        //    - nums[m] >= nums[l]: m is in the left part, so the drop (the minimum) is to the right of m.
+        //    - nums[m] >= nums[l]: m is in the left part, so the drop (and the minimum right after it) is to the right of m.
         //    - nums[m] < nums[l]: m is in the right part, so the minimum is m itself or to its left.
         //      m is already recorded in res, so it can be dropped too (r = m - 1).
         // res keeps the smallest value seen, so dropping a checked value never loses the answer.
@@ -117,7 +131,7 @@ public class Lc153_FindMinimumInRotatedSortedArray {
                                 + " is not < itself -> it is checked through m below");
                     } else {
                         System.out.println("  " + numsAt(l, nums[l]) + " > " + numsAt(r, nums[r])
-                                + " -> the drop (the minimum) is inside this window -> check the middle");
+                                + " -> the drop (and the minimum right after it) is inside this window -> check the middle");
                     }
                 }
 
