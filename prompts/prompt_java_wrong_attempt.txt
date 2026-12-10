@@ -13,6 +13,12 @@ Given my own wrong attempt at a LeetCode problem (pasted code or a screenshot, i
 
 3. **Find out why it fails before writing anything**
 
+   * **Compile it first.** If my attempt does not compile, the file is just the code with comments: no print log and no test cases. Concretely:
+     * Keep my code in `Solution` exactly as written, bug included, and add only comments. Add the classes the problem gives (e.g. `Interval`, `ListNode`) so the only compile error is the one in my code. Leave out `main`, the print-only helpers, and the clean Java copy and Python block (step 7).
+     * The header comment (step 5) is titled `MY WRONG ATTEMPT (does not compile)`. THE BUG quotes the key lines of the compiler error and explains in plain words why the code does not compile (e.g. "`Arrays.sort` only takes arrays, but `intervals` is a `List`"). Leave out "Why many tests still pass". Instead, say which parts of my attempt are already right. Put `// BUG:` above the line that does not compile.
+     * The first line is still `// Run: java <FileName>.java`. Under it, add a line saying the file does not compile on purpose, so running it shows the error.
+     * Skip steps 6 and 8. For step 9, run the file and check that the compiler reports exactly my error, and nothing else. In the scratchpad, apply THE FIX and check that the fixed code compiles and gives the right answers against a simple reference.
+   * Otherwise (it compiles), follow every step below.
    * In the scratchpad (never in the repo), write a small script that runs my attempt next to a simple, obviously correct reference (brute force is fine), over every small input (for strings: every string up to length 6 over 3-5 letters; for arrays: small lengths and small value ranges).
    * From that, find:
      * the **smallest failing input**, and a few others (shortest, with few distinct values, longer ones where the error is bigger),

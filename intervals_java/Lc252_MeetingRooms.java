@@ -117,6 +117,25 @@ public class Lc252_MeetingRooms {
     }
 
     /*
+    // Java Solution
+    class Solution {
+        public boolean canAttendMeetings(List<Interval> intervals) {
+            intervals.sort((a, b) -> Integer.compare(a.start, b.start));
+
+            for (int i = 1; i < intervals.size(); i++) {
+                Interval i1 = intervals.get(i - 1);
+                Interval i2 = intervals.get(i);
+
+                if (i1.end > i2.start) {
+                    return false;
+                }
+            }
+            return true;
+        }
+    }
+    */
+
+    /*
     # Python Solution
     class Solution:
         """
