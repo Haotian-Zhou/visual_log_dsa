@@ -31,13 +31,17 @@ public class Lc853_CarFleet {
 
         // Classic pattern: Sorting + Monotonic Stack (greedy, closest car first).
         // Main idea: sort the cars by position and walk from the car closest to the target
-        // back to the car furthest away. For each car, compute the time it would need to
-        // reach the target if the road were empty. The stack holds one arrival time per fleet.
-        // A car that would arrive at or before the fleet directly ahead of it must catch
-        // that fleet on the way (it cannot pass), so it merges: its time is popped and the
-        // fleet keeps the slower lead time. Otherwise it arrives later and starts a new fleet.
+        // back to the car furthest away. For each car, compute timeToTarget = (target - p) / s,
+        // the time it would need to reach the target if the road were empty.
+        // The stack holds one arrival time per fleet. This car's timeToTarget is pushed, then
+        // compared with stack[-2], the arrival time of the fleet directly ahead:
+        //  - timeToTarget <= stack[-2]: the car catches that fleet on the way or exactly at the
+        //    target (it cannot pass), so it merges: its time is popped and the fleet keeps its
+        //    own, larger arrival time.
+        //  - timeToTarget > stack[-2]: the car arrives later and never catches it -> new fleet,
+        //    its time stays on the stack.
         // Why a stack fits: the only fleet that can block the current car is the nearest one
-        // ahead, which is always the most recently kept time (the top of the stack).
+        // ahead, which is always the most recently kept time (the top before this push).
         // The kept times only grow from bottom to top (each new fleet arrives later than the
         // one ahead), so the stack is monotonic increasing.
         // Time: O(n log n): sorting the n cars; the scan after it is O(n).
@@ -50,9 +54,19 @@ public class Lc853_CarFleet {
             // Combine position and speed into one [position, speed] pair per car.
             // Python: pair = [[p, s] for p, s in zip(position, speed)]
             int[][] pair = new int[position.length][2];
+            System.out.println("\n=== building pair: one [position, speed] per car"
+                    + " (rows not filled yet show [0, 0]) ===");
             for (int i = 0; i < position.length; i++) {
+                System.out.println("--- i = " + i + " ---");
                 pair[i] = new int[]{position[i], speed[i]};
+                System.out.println("pair[i] = new int[]{position[i], speed[i]}");
+                System.out.println("  position[" + i + "] = " + position[i] + ", speed[" + i + "] = "
+                        + speed[i] + " -> pair[" + i + "] = " + Arrays.toString(pair[i]));
+                System.out.println("  pair: " + Arrays.deepToString(pair));
             }
+            // Print-only: explain why the setup loop ended
+            System.out.println("i >= position.length");
+            System.out.println("  all " + position.length + " car(s) have a [position, speed] pair");
             System.out.println("pair [position, speed]: " + Arrays.deepToString(pair));
 
             // One arrival time per fleet. The top (last item) is the fleet directly
@@ -76,7 +90,8 @@ public class Lc853_CarFleet {
             Arrays.sort(pair, (a, b) -> a[0] != b[0]
                     ? Integer.compare(a[0], b[0])
                     : Integer.compare(a[1], b[1]));
-            System.out.println("Arrays.sort(pair, by position then speed)");
+            System.out.println("Arrays.sort(pair, (a, b) -> a[0] != b[0] ? Integer.compare(a[0], b[0])"
+                    + " : Integer.compare(a[1], b[1]))");
             System.out.println("  sorted pair [position, speed]: " + Arrays.deepToString(pair));
             System.out.println("  walk it from the last index back to 0 -> closest car to the target first");
 
@@ -101,7 +116,13 @@ public class Lc853_CarFleet {
                 System.out.println("double timeToTarget = (double) (target - p) / s");
                 System.out.println("  (" + target + " - " + p + ") / " + s + " = " + fmt(timeToTarget));
 
-                // Push first, then check whether this car merges with the fleet ahead.
+                // Original-code quirk: every car is pushed first and popped again if it merges.
+                // This is still correct: a merged car's time is removed right after it is added,
+                // so the stack ends up the same as if it had never been pushed.
+                // Usual interview form (check first, push only a new fleet, read only the top):
+                //     if (stack.isEmpty() || timeToTarget > stack.peek()) {
+                //         stack.push(timeToTarget);
+                //     }
                 // Python: stack.append(time_to_target)
                 stack.add(timeToTarget);
                 System.out.println("stack.add(timeToTarget)");
@@ -111,37 +132,80 @@ public class Lc853_CarFleet {
                 // stack[-1] is this car, stack[-2] is the fleet directly ahead of it.
                 // If this car would arrive at or before that fleet, it catches up on the way
                 // (or exactly at the target) and is stuck behind it -> same fleet.
-                // Original quirk: the common interview form checks first and pushes only when
-                // the car starts a new fleet; here the car is always pushed and then popped
-                // again if it merges. Both leave the same stack.
-                // Original quirk: one `if` (not a `while`) is enough. Every time already on the
-                // stack belongs to a fleet ahead, and the top is the nearest one; once this
-                // car is blocked by it, the fleets further ahead no longer matter for it.
+                // One `if` (not a `while`) is enough: every time already on the stack belongs
+                // to a fleet ahead, and stack[-2] is the nearest one; once this car is blocked
+                // by it, the fleets further ahead no longer matter for it.
+                //
+                // <= (not <) matters when stack[-1] == stack[-2] (this car's time == the time
+                // of the fleet ahead):
+                //  - Equality happens when (target - p) / s is the same for both, e.g. target 10:
+                //    the fleet at 5 with speed 1 needs 5 / 1 = 5.0, the car at 0 with speed 2
+                //    needs 10 / 2 = 5.0. Equal fractions always give exactly the same double
+                //    (division rounds the exact result to the nearest double), so a tie is never
+                //    missed through rounding.
+                //  - Equal times mean the car reaches the fleet exactly at the target, which the
+                //    problem counts as one fleet, so the pop (merge) is right.
+                //  - With <, target = 10, position = [0, 5], speed = [2, 1] would keep both
+                //    times and return 2 (wrong: the answer is 1).
+                //
+                // The merge branch covers two situations:
+                //  - stack[-1] < stack[-2]: the car catches the fleet BEFORE the target, then has
+                //    to slow down to the fleet's speed. e.g. target 12: fleet at 5, speed 1 -> 7.0;
+                //    car at 3, speed 3 -> 3.0.
+                //  - stack[-1] == stack[-2]: the car reaches the fleet exactly AT the target.
+                //    e.g. target 12: fleet at 10, speed 2 -> 1.0; car at 8, speed 4 -> 1.0.
+                //  In both, the fleet arrives at its own time stack[-2] (the car cannot pass it),
+                //  so popping the car's time and keeping stack[-2] is right for both.
                 // Python: if len(stack) >= 2 and stack[-1] <= stack[-2]:
                 // Java note: stack.get(...) returns a boxed Double. <= unboxes both sides to
                 // double, so it compares values (only == on two boxed values compares references).
                 if (stack.size() >= 2 && stack.get(stack.size() - 1) <= stack.get(stack.size() - 2)) {
                     System.out.println("stack.size() >= 2 && stack.get(stack.size() - 1) <= stack.get(stack.size() - 2)");
-                    System.out.println("  " + fmt(stack.get(stack.size() - 1)) + " <= " + fmt(stack.get(stack.size() - 2))
-                            + " -> this car would arrive no later than the fleet ahead, so it catches up");
+                    System.out.println("  stack.size() = " + stack.size() + " >= 2 (there is a fleet ahead of this car)");
+                    System.out.println("  stack.get(stack.size() - 1) = " + fmt(stack.get(stack.size() - 1))
+                            + " (this car's time) <= stack.get(stack.size() - 2) = "
+                            + fmt(stack.get(stack.size() - 2)) + " (time of the fleet directly ahead)");
+                    // Print-only: name which of the two merge situations this is
+                    // Java note: timeToTarget is a double, so == unboxes the Double and compares values.
+                    if (timeToTarget == stack.get(stack.size() - 2)) {
+                        System.out.println("  equal times -> this car reaches the fleet ahead exactly at the target"
+                                + " -> still one fleet");
+                    } else {
+                        System.out.println("  this car's time is smaller -> it catches the fleet ahead before the"
+                                + " target and then has to slow down to the fleet's speed");
+                    }
 
                     // The car joins the fleet ahead, which keeps its own (slower) arrival time.
                     // Python: stack.pop()
+                    // Java note: remove(int) removes by index (here the last one) and returns the
+                    // removed value; remove(Object) would instead remove a matching value.
                     stack.remove(stack.size() - 1);
                     System.out.println("stack.remove(stack.size() - 1)");
-                    System.out.println("  removed this car's time " + fmt(timeToTarget) + " -> merged into the fleet ahead (arrives at "
-                            + fmt(stack.get(stack.size() - 1)) + ")");
+                    System.out.println("  removed this car's time " + fmt(timeToTarget)
+                            + " -> merged into the fleet ahead (arrives at " + fmt(stack.get(stack.size() - 1))
+                            + ") -> stack size: " + (stack.size() + 1) + " -> " + stack.size());
                     System.out.println("  stack (fleet arrival times, bottom -> top): " + fmtList(stack));
                 } else {
-                    // Print-only: explain why this car stays as its own fleet
+                    // Print-only: explain why this car stays as its own fleet.
+                    // Reached when NOT (stack.size() >= 2 && stack[-1] <= stack[-2])
+                    //   -> stack.size() < 2 || stack[-1] > stack[-2]
+                    //  - stack.size() < 2: only this car's time is on the stack, no fleet ahead.
+                    //  - stack[-1] > stack[-2]: this car needs longer than the fleet ahead, so it
+                    //    never catches it.
+                    //  Either way, nothing blocks this car: it leads a new fleet, and its time stays.
                     if (stack.size() < 2) {
                         System.out.println("stack.size() < 2");
-                        System.out.println("  no fleet ahead of this car -> it leads a new fleet");
+                        System.out.println("  stack.size() = " + stack.size()
+                                + " < 2 (only this car's time is on the stack) -> no fleet ahead"
+                                + " -> it leads a new fleet");
                     } else {
-                        System.out.println("stack.get(stack.size() - 1) > stack.get(stack.size() - 2)");
-                        System.out.println("  " + fmt(stack.get(stack.size() - 1)) + " > " + fmt(stack.get(stack.size() - 2))
-                                + " -> this car is slower to the target than the fleet ahead, so it never catches up"
-                                + " -> new fleet");
+                        System.out.println("stack.size() >= 2 && stack.get(stack.size() - 1) > stack.get(stack.size() - 2)");
+                        System.out.println("  stack.size() = " + stack.size() + " >= 2 (there is a fleet ahead of this car)");
+                        System.out.println("  stack.get(stack.size() - 1) = " + fmt(stack.get(stack.size() - 1))
+                                + " (this car's time) > stack.get(stack.size() - 2) = "
+                                + fmt(stack.get(stack.size() - 2)) + " (time of the fleet directly ahead)");
+                        System.out.println("  this car is slower to the target than the fleet ahead, so it never"
+                                + " catches up -> new fleet");
                     }
                 }
 
@@ -149,14 +213,45 @@ public class Lc853_CarFleet {
                 System.out.println("  stack (fleet arrival times, bottom -> top): " + fmtList(stack));
             }
 
-            // Each time left on the stack is one fleet that reaches the target.
-            System.out.println("\nLoop finished");
+            // Print-only: explain why the for loop ended
+            System.out.println("\ni < 0");
+            System.out.println("  every car checked, from the closest to the target (i = " + (pair.length - 1)
+                    + ") back to the furthest (i = 0)");
             System.out.println("  stack (fleet arrival times, bottom -> top): " + fmtList(stack));
+            // Each time left on the stack is one fleet that reaches the target.
             System.out.println("  each remaining time is one fleet -> " + stack.size() + " fleet(s)");
             System.out.println("\nFinal result: " + stack.size());
             return stack.size();
         }
     }
+
+    /*
+    // Java Solution
+    class Solution {
+        public int carFleet(int target, int[] position, int[] speed) {
+            int[][] pair = new int[position.length][2];
+            for (int i = 0; i < position.length; i++) {
+                pair[i] = new int[]{position[i], speed[i]};
+            }
+
+            List<Double> stack = new ArrayList<>();
+            Arrays.sort(pair, (a, b) -> a[0] != b[0]
+                    ? Integer.compare(a[0], b[0])
+                    : Integer.compare(a[1], b[1]));
+
+            for (int i = pair.length - 1; i >= 0; i--) {
+                int p = pair[i][0];
+                int s = pair[i][1];
+                double timeToTarget = (double) (target - p) / s;
+                stack.add(timeToTarget);
+                if (stack.size() >= 2 && stack.get(stack.size() - 1) <= stack.get(stack.size() - 2)) {
+                    stack.remove(stack.size() - 1);
+                }
+            }
+            return stack.size();
+        }
+    }
+    */
 
     /*
     # Python Solution
@@ -174,51 +269,83 @@ public class Lc853_CarFleet {
 
     public static void main(String[] args) {
         Solution solution = new Solution();
+        // >>> SUGGESTED ORDER: 8, 6 (best test: the rare tie at the target + a chain merge), 5 (the rare tie, 2 cars), 1, 2, 3, 7, 4 <<<
 
-        // // Test 1 hits every branch: stack.size() < 2 (first car, position 10), merge with an
-        // // equal time (position 8: 1.0 <= 1.0), new fleet because slower (position 5: 7.0 > 1.0),
-        // // merge with a smaller time (position 3: 3.0 <= 7.0), new fleet again (position 0).
-        // // The input is unsorted, so the sort step also matters.
-        // int target1 = 12;
-        // int[] position1 = {10, 8, 0, 5, 3};
-        // int[] speed1 = {2, 4, 1, 1, 3};
-        // System.out.println("Test 1: " + solution.carFleet(target1, position1, speed1));    // 3
-        // System.out.println("-----------------");
+        // Test 1 hits every branch (LeetCode Example 1): stack.size() < 2 (i = 4, position 10),
+        // merge with an equal time (i = 3, position 8: 1.000 <= 1.000, the tie at the target),
+        // new fleet because slower (i = 2, position 5: 7.000 > 1.000), merge with a smaller
+        // time (i = 1, position 3: 3.000 <= 7.000), new fleet again (i = 0, position 0:
+        // 12.000 > 7.000). The loop can only end one way (i < 0). The input is unsorted,
+        // so the sort step also matters.
+        int target1 = 12;
+        int[] position1 = {10, 8, 0, 5, 3};
+        int[] speed1 = {2, 4, 1, 1, 3};
+        System.out.println("Test 1: " + solution.carFleet(target1, position1, speed1));    // 3
+        System.out.println("-----------------");
 
-        // // Single car: one fleet
+        // // LeetCode Example 2. Single car: one fleet, the main loop runs once
         // int target2 = 10;
         // int[] position2 = {3};
         // int[] speed2 = {3};
         // System.out.println("Test 2: " + solution.carFleet(target2, position2, speed2));    // 1
         // System.out.println("-----------------");
 
-        // // Every car catches the slow car in front: all merge into one fleet
+        // // LeetCode Example 3. Every car catches the slow car in front: all merge into one fleet
         // int target3 = 100;
         // int[] position3 = {0, 2, 4};
         // int[] speed3 = {4, 2, 1};
         // System.out.println("Test 3: " + solution.carFleet(target3, position3, speed3));    // 1
         // System.out.println("-----------------");
 
-        // // Fractional time: 4 / 3 = 1.33 > 1.0, so the back car never catches up
+        // // Fractional time: 4 / 3 = 1.333 > 1.000, so the back car never catches up
         // int target4 = 10;
         // int[] position4 = {6, 8};
         // int[] speed4 = {3, 2};
         // System.out.println("Test 4: " + solution.carFleet(target4, position4, speed4));    // 2
         // System.out.println("-----------------");
 
-        // // Catching up exactly at the target still counts as one fleet (5.0 <= 5.0)
+        // Rare branch (ordinary inputs rarely reach it):
+        //  - Merge with an EQUAL time (stack[-1] == stack[-2]): this car must reach the target at
+        //    exactly the same moment as the fleet ahead, so (target - p) / s must give the same
+        //    value for both cars. With random positions and speeds the two fractions almost never
+        //    match, so the merge usually happens with a strictly smaller time. This tie is what
+        //    decides <= vs <.
+
+        // // At i = 0, the car at 0 needs 10 / 2 = 5.000 and the fleet at 5 needs 5 / 1 = 5.000
+        // // -> stack.get(1) = 5.000 <= stack.get(0) = 5.000: they meet exactly at the target.
+        // // With < instead of <=, this would return 2.
         // int target5 = 10;
         // int[] position5 = {0, 5};
         // int[] speed5 = {2, 1};
         // System.out.println("Test 5: " + solution.carFleet(target5, position5, speed5));    // 1
         // System.out.println("-----------------");
 
-        // Chain merge: (5, 2) arrives at 2.5 <= 3.0 and merges, then (3, 3) arrives at 2.33 and is
-        // compared with the lead fleet's 3.0 (not 2.5, which was popped), so it merges too
-        int target6 = 10;
-        int[] position6 = {3, 5, 7};
-        int[] speed6 = {3, 2, 1};
-        System.out.println("Test 6: " + solution.carFleet(target6, position6, speed6));    // 1
-        System.out.println("-----------------");
+        // // Best test to start with: 3 cars show a merge with a smaller time, then the rare
+        // // tie, compared with the lead fleet's time and not with the merged car's time.
+        // // At i = 1, the car at 4 needs 2.000 <= 4.000 -> merges and its 2.000 is popped.
+        // // At i = 0, the car at 2 needs 8 / 2 = 4.000 -> stack.get(1) = 4.000 <= stack.get(0) = 4.000.
+        // // If it were compared with the popped 2.000, 4.000 > 2.000 would wrongly start a new
+        // // fleet: the car at 4 is stuck behind the car at 6 and only arrives at 4.000.
+        // int target6 = 10;
+        // int[] position6 = {2, 4, 6};
+        // int[] speed6 = {2, 3, 1};
+        // System.out.println("Test 6: " + solution.carFleet(target6, position6, speed6));    // 1
+        // System.out.println("-----------------");
+
+        // // Chain merge: (5, 2) arrives at 2.500 <= 3.000 and merges, then (3, 3) arrives at 2.333
+        // // and is compared with the lead fleet's 3.000 (not 2.500, which was popped), so it merges too
+        // int target7 = 10;
+        // int[] position7 = {3, 5, 7};
+        // int[] speed7 = {3, 2, 1};
+        // System.out.println("Test 7: " + solution.carFleet(target7, position7, speed7));    // 1
+        // System.out.println("-----------------");
+
+        // // Smallest run through the common branches: stack.size() < 2 (position 8), merge with a
+        // // smaller time (position 6: 1.000 <= 2.000), new fleet because slower (position 0: 10.000 > 2.000)
+        // int target8 = 10;
+        // int[] position8 = {0, 6, 8};
+        // int[] speed8 = {1, 4, 1};
+        // System.out.println("Test 8: " + solution.carFleet(target8, position8, speed8));    // 2
+        // System.out.println("-----------------");
     }
 }
