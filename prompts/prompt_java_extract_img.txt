@@ -99,6 +99,16 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
      * Tuple assignment of independent values (`l, r = i + 1, len(nums) - 1`) → one declaration per line. When the right side reads a variable that is being reassigned (`a, b = b, a + b`, `nums[i], nums[j] = nums[j], nums[i]`), save the old value in a temp variable first, because Java assigns one variable at a time.
      * Nested functions → private helper methods. `nonlocal` / closure variables → private fields of the class (reset them at the start of the public method so repeated calls on the same object stay independent) or helper-method parameters.
      * Always write full types (e.g. `Map<Character, Integer> count = new HashMap<>();`), never `var`. Always use braces `{}` for `if` / `for` / `while` bodies, even one-line ones.
+     * **No chained assignments, even when the original uses one** (`ListNode prev = slow.next = null;`, `a = b = 0;`). Write one statement per assignment, in the order Java runs them: a chain runs right to left, so the rightmost assignment comes first. Directly above, keep the original line in a comment marked `Original code (chained assignment):` and explain what it does:
+       ```java
+       // Original code (chained assignment): ListNode prev = slow.next = null;
+       // In Java an assignment is also an expression whose value is the value assigned, and a
+       // chain runs right to left: first slow.next = null, then prev gets that value (null).
+       // Split into two statements, in the same order:
+       slow.next = null;
+       ListNode prev = null;
+       ```
+       When the value is a literal (`null`, `0`), repeat it in each statement. Otherwise, compute it once and copy it from the variable just assigned (`a = b = f(x);` becomes `b = f(x);` then `a = b;`), so the value is still computed only once. This does not change the algorithm: the same assignments run in the same order with the same values. The clean Java copy (step 6) uses the split form too, without the comment.
    * The Java code must compile and run on Java 17 or newer, using only the standard library.
 
 3. **Add beginner-friendly comments**
@@ -222,6 +232,10 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
    * **Print-only variables:** a local variable used only for printing is allowed when it has a `// Print-only:` comment and the solution logic never reads it. For index or pointer problems (two pointers, binary search, sliding window), build an index-labelled view of the array, e.g. `[0]=-2  [1]=-1  [2]=-1`, by calling the `indexedView` helper below once after the last change to the array's order (e.g. right after sorting), store it in a print-only `String` variable such as `String numsWithIndex = indexedView(nums);`, and print it in each iteration header so `l` / `r` / `mid` can be read off directly. If the array changes during the algorithm, print it with `Arrays.toString` after each change instead.
    * **End of iteration:** print the main data structures again at the end of each iteration.
    * **End:** print the final answer with a one-line explanation before returning.
+   * **Explanation lines must be true for every value they can print.** Check each explanation line against the edge cases: a `null` pointer, an empty input, a single element, and the first and last pass of each loop. When the wording is true only in some of them, split it with a print-only `if` / `else` that prints the right sentence for each case, e.g. after `return prev`:
+     `"  prev = 5 is the old last node, the new head"` when `prev != null`, and
+     `"  prev = null: the list was empty, so there is nothing to return"` when `prev == null`
+     (a single sentence would call `null` "the old last node"). Likewise, `"the link 4 -> 5 is gone: only nxt still reaches the rest of the list"` needs its own sentence for the last pass, where `nxt` is `null` and there is no rest of the list.
    * Don't build optional text with a ternary that appends an empty string (`+ (x ? "" : " ...")`); use separate prints in `if` / `else` branches instead. Branch echoes and print-only `else` branches also stay as `if` / `else`, so each branch can print its own condition as code. The ternary rule in step 2 applies to solution code only.
    * Labels name what the structure holds, e.g. `cooldown queue [cnt, idleTime]` or `res (triplets found)`.
    * **Name exactly which values are compared, never a vague word.** When a print or a comment talks about values that change, are compared, or become equal, write the variable and the entry (with the actual key or letter filled in), the value, and what that value means, instead of a generic word like "counts", "values", or "the sums". This applies to the explanation lines in the log, the comments on branches, and the classic-pattern comment at the top.
@@ -320,6 +334,9 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
 ```
    * Print code follows the same explicit style as step 2: no streams or method references.
    * For recursion/backtracking, indent prints using state that already exists (such as the current path length). Do not add parameters just for printing.
+     * Start each call with a `===` header that names the call and its arguments, e.g. `"\n=== Entering reverseList(head = 3) ==="`, then print the state the call starts from.
+     * Before a recursive call, echo the call with its actual argument, e.g. `"  calling reverseList(head.next) = reverseList(4)"`. When it returns, the deeper calls have printed many lines in between, so print a `---` header that names the call carrying on, e.g. `"\n--- back in reverseList(head = 3) ---"`, then the code echo of the line that received the result, with before -> after, e.g. `"newHead = reverseList(head.next)"` followed by `"  newHead: 3 -> 5"`.
+     * End each call with `"return ..."` and a line naming the call and what it returns, e.g. `"  reverseList(3) returns newHead = 5"`.
 
    Useful visualization output may include things such as:
 
@@ -462,6 +479,264 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
     }
 ```
 
+   **Linked list helpers:** when the solution moves pointers over a linked list (`prev`, `cur`, `nxt`, `slow`, `fast`, `head`, ...) or changes its links, add exactly these helpers and the `LABEL_WIDTH` constant as `private static` members of the outer public class. `printList` prints the list in a small box with a `↑` and the pointer's name under each node a pointer points to; the label stays outside the box, on the list's line. A list that ends in `null` looks like this:
+
+```
+                               ┌───────────────────────────────┐
+  not reversed yet (from cur): │ 1 -> 2 -> 3 -> 4 -> 5 -> null │
+                               │ ↑    ↑                        │
+                               │ cur  nxt                      │
+                               └───────────────────────────────┘
+```
+
+   and a list with a cycle is drawn up to the last node, with a line from it back to the node it links to (here `-4.next` is node `2`):
+
+```
+                               ┌───────────────────────┐
+                               │      ┌──────────────┐ │
+                               │      ↓              │ │
+  list (from head):            │ 3 -> 2 -> 0 -> -4 ──┘ │
+                               │      ↑    ↑           │
+                               │      fast slow        │
+                               └───────────────────────┘
+```
+
+   * Call `printList` at the start, in each iteration header, after each code echo that moves a pointer or changes a link, at the end of each iteration, and for the returned list. Pass every pointer that points into that list, so the reader sees each pointer move one node at a time. The pointers can be passed in any order: `printList` places them by column, so a pointer that has gone round a cycle can sit to the left of one it is chasing.
+   * Print each separate list on its own, with a label naming what it holds and where it starts, e.g. `reversed part (from prev):` and `not reversed yet (from cur):`. When a link change splits the list (e.g. `cur.next = prev`), print both parts, e.g. `reversed part (from cur):` and `rest of the list (from nxt):`, and say which pointer is now the only way to reach the second part.
+   * A pointer that is `null` gets its marker under the trailing `null`. Two pointers on the same node share one `↑`, with their names stacked in the order they were passed (e.g. `prev` above `cur`).
+   * The one- and two-pointer overloads cover most problems. Add a three-pointer overload in the same form only when one list holds three pointers at once.
+   * Show a link change as before -> after with node values, e.g. `"  1.next: 2 -> null"`. Use `nodeName` for any value that can be `null`.
+   * In the comments and the log, a node is named by its value (`node 3`). Say so once at the top of `Solution`, and use distinct values in every test, so each name means exactly one node.
+   * **Cycles:** `printList` walks the list once and stops at the first node it has already shown (nodes are compared with `==`, never by value), so it always ends, whether the cycle comes from the input (LeetCode 141, 142) or from the algorithm itself. When the algorithm makes a short-lived cycle (e.g. `head.next.next = head` followed by `head.next = null` in recursive reversal), the box draws it like any other cycle; say in the explanation which two nodes point at each other and which line breaks the cycle.
+   * `listToString` has no such check: it follows `next` until `null`, so a cycle makes it loop forever. Use it only for lists that end in `null`, for the plain one-line `Test N input:` / `Test N output:` lines in `main`. When the input can have a cycle, print the test input as LeetCode writes it, e.g. `"Test 1 input: head = [3, 2, 0, -4], pos = 1"`, and build it with `buildCycleList` below.
+   * Add only the overloads and helpers the file uses (e.g. a problem with two pointers in every box needs only the two-pointer overload; a file without cycles does not need `buildCycleList`).
+
+```java
+    // Print-only: every box printed by printList starts at this column, so the boxes and
+    // the pointer markers inside them line up from one print to the next.
+    private static final int LABEL_WIDTH = 31;
+
+    // Print-only helper: names a node by its value, or "null" when there is no node,
+    // e.g. 3 or null.
+    // It does NOT take part in the solution logic; it only builds text to print.
+    private static String nodeName(ListNode node) {
+        if (node == null) {
+            return "null";
+        }
+        return String.valueOf(node.val);
+    }
+
+    // Print-only helper: shows a linked list from the given node, e.g. 5 -> 4 -> 3 -> null.
+    // An empty list (node == null) shows as just null.
+    // It does NOT take part in the solution logic; it only builds text to print.
+    // It follows next until null, so never call it on a list that may have a cycle
+    // (use printList there, which stops at a node it has already shown).
+    private static String listToString(ListNode head) {
+        StringBuilder sb = new StringBuilder();
+        ListNode cur = head;
+        while (cur != null) {
+            sb.append(cur.val).append(" -> ");
+            cur = cur.next;
+        }
+        sb.append("null");
+        return sb.toString();
+    }
+
+    // Print-only helper: shows a list that MAY have a cycle in a small box, with a marker
+    // under each node a pointer points to. The label stays outside the box, on the list's line.
+    // It walks the list once and stops at null or at the first node it has already shown,
+    // so it always ends, even on a cycle. A cycle is drawn as a line from the last node
+    // back up and over to the node it links to, e.g. for 3 -> 2 -> 0 -> -4 -> (back to 2):
+    //                                ┌───────────────────────┐
+    //                                │      ┌──────────────┐ │
+    //                                │      ↓              │ │
+    //   list (from head):            │ 3 -> 2 -> 0 -> -4 ──┘ │
+    //                                │ ↑         ↑           │
+    //                                │ slow      fast        │
+    //                                └───────────────────────┘
+    // A list without a cycle ends in null, and a pointer that is null gets its marker under it.
+    // Two pointers on the same node share one ↑ and their names are stacked (slow above fast).
+    // Pointers may be given in any order: once fast has gone round the loop it can be to the
+    // left of slow, so the markers are sorted by column first.
+    // It does NOT take part in the solution logic; it only displays the state.
+    private static void printList(String label, ListNode head, String[] names, ListNode[] targets) {
+        // Walk the list once, stopping at null or at the first node that is already shown.
+        // Each shown node is written as "val -> ", and its starting column is remembered.
+        // (Nodes are compared with ==, the same node object, never by value.)
+        List<ListNode> shown = new ArrayList<>();
+        List<Integer> shownCols = new ArrayList<>();
+        StringBuilder text = new StringBuilder();
+        int loopCol = -1;   // column of the node the last node links back to (-1 = no cycle)
+        ListNode node = head;
+        while (node != null) {
+            int seenAt = -1;
+            for (int i = 0; i < shown.size(); i++) {
+                if (shown.get(i) == node) {
+                    seenAt = i;
+                }
+            }
+            if (seenAt >= 0) {
+                loopCol = shownCols.get(seenAt);
+                break;
+            }
+            shown.add(node);
+            shownCols.add(text.length());
+            text.append(node.val).append(" -> ");
+            node = node.next;
+        }
+
+        int nullCol = -1;   // column of the trailing null (-1 = no null: the list loops)
+        int endCol = -1;    // column of the ┘ where the link back starts (-1 = no cycle)
+        if (loopCol < 0) {
+            nullCol = text.length();
+            text.append("null");
+        } else {
+            // Replace the last " -> " with a line that turns up, to go back to the loop node
+            text.setLength(text.length() - 4);
+            text.append(" ──┘");
+            endCol = text.length() - 1;
+        }
+
+        // Column of each pointer's node (-1 = the pointer's node is not in this list)
+        int[] cols = new int[targets.length];
+        for (int k = 0; k < targets.length; k++) {
+            cols[k] = -1;
+            if (targets[k] == null) {
+                cols[k] = nullCol;
+            }
+            for (int i = 0; i < shown.size(); i++) {
+                if (shown.get(i) == targets[k]) {
+                    cols[k] = shownCols.get(i);
+                }
+            }
+        }
+
+        // Pointer indexes sorted left to right by column (stable: on a tie, the given order
+        // is kept, so names on the same node stack in the order they were passed)
+        int[] order = new int[targets.length];
+        for (int k = 0; k < order.length; k++) {
+            int j = k;
+            while (j > 0 && cols[order[j - 1]] > cols[k]) {
+                order[j] = order[j - 1];
+                j--;
+            }
+            order[j] = k;
+        }
+
+        // Rows inside the box: the two loop-back rows (only for a cycle), the list,
+        // the ↑ line, then one or more name lines
+        List<StringBuilder> rows = new ArrayList<>();
+        if (loopCol >= 0) {
+            StringBuilder top = new StringBuilder(" ".repeat(loopCol) + "┌");
+            while (top.length() < endCol) {
+                top.append('─');
+            }
+            top.append('┐');
+            StringBuilder down = new StringBuilder(" ".repeat(loopCol) + "↓");
+            while (down.length() < endCol) {
+                down.append(' ');
+            }
+            down.append('│');
+            rows.add(top);
+            rows.add(down);
+        }
+        int listRow = rows.size();
+        rows.add(text);
+
+        // Arrow line: one ↑ under each node that a pointer points to
+        StringBuilder arrows = new StringBuilder();
+        for (int i = 0; i < order.length; i++) {
+            int k = order[i];
+            if (cols[k] < 0 || arrows.length() > cols[k]) {
+                continue;
+            }
+            while (arrows.length() < cols[k]) {
+                arrows.append(' ');
+            }
+            arrows.append('↑');
+        }
+        rows.add(arrows);
+
+        // Name lines: each name goes on the first line where it fits under its ↑
+        // with at least one space before it; otherwise it starts a new line below
+        int firstNameRow = rows.size();
+        for (int i = 0; i < order.length; i++) {
+            int k = order[i];
+            if (cols[k] < 0) {
+                continue;
+            }
+            int row = firstNameRow;
+            while (row < rows.size() && rows.get(row).length() + 1 > cols[k]) {
+                row++;
+            }
+            if (row == rows.size()) {
+                rows.add(new StringBuilder());
+            }
+            StringBuilder nameLine = rows.get(row);
+            while (nameLine.length() < cols[k]) {
+                nameLine.append(' ');
+            }
+            nameLine.append(names[k]);
+        }
+
+        // The box is as wide as its widest row
+        int inner = 0;
+        for (int r = 0; r < rows.size(); r++) {
+            inner = Math.max(inner, rows.get(r).length());
+        }
+
+        // Pad the label so the box always starts at column LABEL_WIDTH
+        StringBuilder labelPad = new StringBuilder("  " + label);
+        while (labelPad.length() < LABEL_WIDTH) {
+            labelPad.append(' ');
+        }
+        String blankPad = " ".repeat(LABEL_WIDTH);
+
+        System.out.println(blankPad + "┌" + "─".repeat(inner + 2) + "┐");
+        for (int r = 0; r < rows.size(); r++) {
+            String pad = r == listRow ? labelPad.toString() : blankPad;
+            String row = rows.get(r).toString();
+            System.out.println(pad + "│ " + row + " ".repeat(inner - row.length()) + " │");
+        }
+        System.out.println(blankPad + "└" + "─".repeat(inner + 2) + "┘");
+    }
+
+    // Print-only helper: printList with one pointer, e.g. printList("...", prev, "prev", prev).
+    private static void printList(String label, ListNode head, String name, ListNode target) {
+        printList(label, head, new String[]{name}, new ListNode[]{target});
+    }
+
+    // Print-only helper: printList with two pointers, e.g. printList("...", head, "slow", slow, "fast", fast).
+    private static void printList(String label, ListNode head,
+                                  String name1, ListNode target1, String name2, ListNode target2) {
+        printList(label, head, new String[]{name1, name2}, new ListNode[]{target1, target2});
+    }
+```
+
+   For a problem whose input can have a cycle (LeetCode 141, 142), build the test lists with this input helper too, which works like LeetCode's `pos`:
+
+```java
+    // Input helper: builds a linked list from values and, like LeetCode's pos, links the
+    // last node back to the node at index pos (pos = -1: no cycle, the list ends in null),
+    // e.g. buildCycleList(new int[]{3, 2, 0, -4}, 1) -> 3 -> 2 -> 0 -> -4 -> (back to 2).
+    // It does NOT take part in the solution logic; it only builds test input.
+    private static ListNode buildCycleList(int[] vals, int pos) {
+        ListNode dummy = new ListNode(0);
+        ListNode tail = dummy;
+        ListNode loopTarget = null;
+        for (int k = 0; k < vals.length; k++) {
+            tail.next = new ListNode(vals[k]);
+            tail = tail.next;
+            if (k == pos) {
+                loopTarget = tail;
+            }
+        }
+        // pos = -1 leaves loopTarget null, so the last node keeps next = null
+        tail.next = loopTarget;
+        return dummy.next;
+    }
+```
+
 6. **Include a clean Java copy and a Python version in comments**
 
    Right above `public static void main`, add two block comments (`/* ... */`), in this order: (a) the clean Java copy, then (b) the Python version.
@@ -528,7 +803,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
      7. longer inputs last.
 
      Test 1 stays the only active test; the order line is a reading guide for which test to uncomment next.
-   * Run every test and check from the log that it reaches the branches its comment claims.
+   * Run every test and check from the log that it reaches the branches its comment claims. In the logs of the edge-case tests (empty input, single element) and of each loop's last pass, read every explanation line and check it is true there (step 5).
    * Above any test that checks a specific edge case, add a one-line comment saying what it checks. In a commented-out test, comment out that line too, so it starts with `// //`.
    * Label LeetCode's own examples in that comment, e.g. `// // LeetCode Example 2. Single car: one fleet`.
    * Inputs outside LeetCode's constraints (e.g. an empty array) are allowed only when the code still handles them; label them `Outside LeetCode's constraints (...)`.
@@ -558,7 +833,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
 
    * Put the expected output in a `//` comment at the end of each test line.
    * Print array results with `Arrays.toString` / `Arrays.deepToString`. Lists, maps, numbers, booleans, and strings can be printed directly.
-   * For linked-list and tree problems, these small helpers are allowed (inputs only, or print-only): `buildList(int... vals)`, `buildTree(Integer... levelOrder)` (level order, `null` for missing nodes, like LeetCode), `listToString(ListNode head)`, and `treeToString(TreeNode root)` (level order). They must not contain any solution logic.
+   * For linked-list and tree problems, these small helpers are allowed (inputs only, or print-only): `buildList(int... vals)`, `buildCycleList(int[] vals, int pos)` (exactly as in the linked list helpers of step 5, for inputs that can have a cycle),`buildTree(Integer... levelOrder)` (level order, `null` for missing nodes, like LeetCode), `listToString(ListNode head)` (exactly as in the linked list helpers of step 5: `1 -> 2 -> null`, and `null` for an empty list), and `treeToString(TreeNode root)` (level order). They must not contain any solution logic.
    * For design problems (LRUCache, MinStack, Trie, etc.), create a new object per test and call its methods in the same order as the LeetCode example, printing each return value.
 
 8. **File structure: runnable with one command**
@@ -570,7 +845,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
    * The first line of the file is a comment with the run command: `// Run: java <FileName>.java`
    * Then the imports. Always import everything the code uses: `import java.util.*;` plus anything else needed, so the file runs without me adding imports.
    * Every file is self-contained. Never import, extend, or call a class or method from another file in this project, even when another file already has the exact same helper: copy the helper into this file instead. Only import from the Java standard library (`java.util.*`, `java.util.function.*`, ...).
-   * Order inside the public class: print/build helpers (`printHeap`, `printQueue`, `center`, `indexedView`, `fmt`, `fmtList`, ...) → node classes and records → `Solution` → the clean Java comment block → the Python comment block → `main`.
+   * Order inside the public class: print/build helpers (`printHeap`, `printQueue`, `center`, `indexedView`, `fmt`, `fmtList`, `LABEL_WIDTH`, `nodeName`, `listToString`, `printList`, `buildList`, `buildCycleList`, ...) → node classes and records → `Solution` → the clean Java comment block → the Python comment block → `main`.
    * If the solution uses `ListNode`, `TreeNode`, `Node`, or another LeetCode-provided class that is not shown, implement it to match LeetCode's definition.
 
 9. **Suggest a Java file name**
@@ -611,6 +886,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
 
    * fix obvious OCR/syntax mistakes
    * translate to Java using the closest equivalent data structures and the explicit style rules in step 2
+   * split a chained assignment into one statement per assignment, keeping the original line in a comment (step 2)
    * improve formatting/indentation
    * add beginner-friendly comments, `// Java note:` comments, `// Python:` comments, and `// Original-code quirk:` comments
    * add useful `System.out.println()` statements for visualization, following the log format in step 5

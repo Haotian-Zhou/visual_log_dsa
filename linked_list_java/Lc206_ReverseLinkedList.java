@@ -31,6 +31,115 @@ public class Lc206_ReverseLinkedList {
         return sb.toString();
     }
 
+    // Print-only: every box printed by printList starts at this column, so the boxes and
+    // the pointer markers inside them line up from one print to the next.
+    private static final int LABEL_WIDTH = 31;
+
+    // Print-only helper: shows a list in a box, with a marker under each node a pointer
+    // points to. The label stays outside the box, on the list's line, e.g.
+    //                                ┌─────────────────────────┐
+    //   not reversed yet (from cur): │ 1 -> 2 -> 3 -> null     │
+    //                                │ ↑    ↑                  │
+    //                                │ cur  nxt                │
+    //                                └─────────────────────────┘
+    // A pointer that is null gets its marker under the trailing null. Two pointers on the
+    // same node share one ↑ and their names are stacked on separate lines (e.g. prev above cur).
+    // Pointers must be given left to right (in list order).
+    // It does NOT take part in the solution logic; it only displays the state.
+    private static void printList(String label, ListNode head, String[] names, ListNode[] targets) {
+        // Rows inside the box: the list, the ↑ line, then one or more name lines
+        List<StringBuilder> rows = new ArrayList<>();
+
+        // Build the list text and remember the column where each pointer's node starts
+        // (-1 = the pointer's node is not in this list)
+        StringBuilder text = new StringBuilder();
+        int[] cols = new int[names.length];
+        Arrays.fill(cols, -1);
+        ListNode node = head;
+        while (node != null) {
+            for (int k = 0; k < targets.length; k++) {
+                if (targets[k] == node) {
+                    cols[k] = text.length();
+                }
+            }
+            text.append(node.val).append(" -> ");
+            node = node.next;
+        }
+        for (int k = 0; k < targets.length; k++) {
+            if (targets[k] == null) {
+                cols[k] = text.length();
+            }
+        }
+        text.append("null");
+        rows.add(text);
+
+        // Arrow line: one ↑ under each node that a pointer points to
+        StringBuilder arrows = new StringBuilder();
+        for (int k = 0; k < cols.length; k++) {
+            if (cols[k] < 0 || arrows.length() > cols[k]) {
+                continue;
+            }
+            while (arrows.length() < cols[k]) {
+                arrows.append(' ');
+            }
+            arrows.append('↑');
+        }
+        rows.add(arrows);
+
+        // Name lines: each name goes on the first line where it fits under its ↑
+        // with at least one space before it; otherwise it starts a new line below
+        int firstNameRow = rows.size();
+        for (int k = 0; k < cols.length; k++) {
+            if (cols[k] < 0) {
+                continue;
+            }
+            int row = firstNameRow;
+            while (row < rows.size() && rows.get(row).length() + 1 > cols[k]) {
+                row++;
+            }
+            if (row == rows.size()) {
+                rows.add(new StringBuilder());
+            }
+            StringBuilder nameLine = rows.get(row);
+            while (nameLine.length() < cols[k]) {
+                nameLine.append(' ');
+            }
+            nameLine.append(names[k]);
+        }
+
+        // The box is as wide as its widest row
+        int inner = 0;
+        for (int r = 0; r < rows.size(); r++) {
+            inner = Math.max(inner, rows.get(r).length());
+        }
+
+        // Pad the label so the box always starts at column LABEL_WIDTH
+        StringBuilder labelPad = new StringBuilder("  " + label);
+        while (labelPad.length() < LABEL_WIDTH) {
+            labelPad.append(' ');
+        }
+        String blankPad = " ".repeat(LABEL_WIDTH);
+
+        System.out.println(blankPad + "┌" + "─".repeat(inner + 2) + "┐");
+        for (int r = 0; r < rows.size(); r++) {
+            String pad = r == 0 ? labelPad.toString() : blankPad;
+            String row = rows.get(r).toString();
+            System.out.println(pad + "│ " + row + " ".repeat(inner - row.length()) + " │");
+        }
+        System.out.println(blankPad + "└" + "─".repeat(inner + 2) + "┘");
+    }
+
+    // Print-only helper: printList with one pointer, e.g. printList("...", prev, "prev", prev).
+    private static void printList(String label, ListNode head, String name, ListNode target) {
+        printList(label, head, new String[]{name}, new ListNode[]{target});
+    }
+
+    // Print-only helper: printList with two pointers, given left to right.
+    private static void printList(String label, ListNode head,
+                                  String name1, ListNode target1, String name2, ListNode target2) {
+        printList(label, head, new String[]{name1, name2}, new ListNode[]{target1, target2});
+    }
+
     // Input helper: builds a linked list from values, e.g. buildList(1, 2, 3) -> 1 -> 2 -> 3.
     // buildList() with no values returns null (an empty list).
     // It does NOT take part in the solution logic; it only builds test input.
@@ -90,7 +199,7 @@ public class Lc206_ReverseLinkedList {
             System.out.println("\n=== Entering reverseList(head = " + nodeName(head) + ") ===");
             // The list from head has not been touched yet (the callers only change their
             // own links after this call returns), so it has no cycle and can be printed.
-            System.out.println("  list from head (not reversed yet): " + listToString(head));
+            printList("not reversed (from head):", head, "head", head);
 
             // If there is no node, there is nothing to reverse.
             // Python: if not head:
@@ -127,6 +236,8 @@ public class Lc206_ReverseLinkedList {
             System.out.println("  start by assuming node " + head.val
                     + " is the new head (true if it is the last node)");
             System.out.println("  newHead = " + head.val);
+            // Still the untouched list from head (no cycle), as at the start of this call.
+            printList("not reversed (from head):", head, "head", head, "newHead", newHead);
 
             // If there is another node after the current node,
             // recursively reverse the rest of the linked list.
@@ -147,11 +258,13 @@ public class Lc206_ReverseLinkedList {
                         + newHead.val + " (the old last node, head of the reversed part)");
                 System.out.println("  newHead: " + head.val + " -> " + newHead.val);
                 // The reversed part ends at node head.next, whose next is null (the deeper
-                // call set it), so it has no cycle and can be printed.
-                System.out.println("  reversed part (from newHead): " + listToString(newHead));
+                // call set it), so it has no cycle and can be printed. The list from head is
+                // just head -> head.next -> null, so it has no cycle either.
+                printList("reversed (from newHead):", newHead, "newHead", newHead, "head.next", head.next);
                 System.out.println("  " + head.val + ".next = " + head.next.val
                         + " (node " + head.val + " still points to node " + head.next.val
                         + ", which is now the LAST node of the reversed part)");
+                printList("list from head:", head, "head", head, "head.next", head.next);
 
                 // Print-only: head.next is cleared below, so keep its value for the
                 // before -> after line. The solution logic never reads it.
@@ -165,9 +278,12 @@ public class Lc206_ReverseLinkedList {
                 System.out.println("  node " + head.next.val
                         + " (end of the reversed part) now points back to node " + head.val);
                 System.out.println("  " + head.next.val + ".next: null -> " + head.val);
+                // No printList here: the list from head or newHead has a cycle right now,
+                // so printing it would loop forever.
                 System.out.println("  for a moment " + head.val + ".next = " + head.next.val
                         + " and " + head.next.val + ".next = " + head.val
-                        + " point at each other (a cycle) -> the next line breaks it");
+                        + " point at each other (a cycle) -> no box printed;"
+                        + " the next line breaks it");
 
                 // The current node is now at the end of the reversed list,
                 // so its next pointer must become null.
@@ -177,19 +293,21 @@ public class Lc206_ReverseLinkedList {
                 System.out.println("  node " + head.val + " is the new last node -> it must point to null");
                 System.out.println("  " + head.val + ".next: " + oldNextVal + " -> null");
                 // The cycle is gone, so the reversed part can be printed again.
-                System.out.println("  reversed part (from newHead): " + listToString(newHead));
+                printList("reversed (from newHead):", newHead, "newHead", newHead, "head", head);
             } else {
                 // Print-only: explain why there is nothing to recurse on
                 System.out.println("head.next == null");
                 System.out.println("  node " + head.val
                         + " is the last node -> nothing after it to reverse;"
                         + " it becomes the head of the reversed list");
+                // A single node is already reversed: the list from newHead is just newHead -> null.
+                printList("reversed (from newHead):", newHead, "newHead", newHead);
             }
 
             // Return the head of the fully reversed linked list.
             System.out.println("return newHead");
             System.out.println("  reverseList(" + head.val + ") returns newHead = " + newHead.val
-                    + " (reversed part: " + listToString(newHead) + ")");
+                    + " (the reversed list shown just above)");
             return newHead;
         }
     }
@@ -268,11 +386,11 @@ public class Lc206_ReverseLinkedList {
         //    recursion it never fires, because reverseList(head.next) is only called when
         //    head.next != null, so any non-empty input never reaches it.
 
-        // // LeetCode Example 3. Empty list: hits head == null at the first call -> return null
-        // ListNode head4 = buildList();
-        // System.out.println("Test 4 input:  " + listToString(head4));
-        // ListNode result4 = solution.reverseList(head4);
-        // System.out.println("Test 4 output: " + listToString(result4));    // null
-        // System.out.println("-----------------");
+        // LeetCode Example 3. Empty list: hits head == null at the first call -> return null
+        ListNode head4 = buildList();
+        System.out.println("Test 4 input:  " + listToString(head4));
+        ListNode result4 = solution.reverseList(head4);
+        System.out.println("Test 4 output: " + listToString(result4));    // null
+        System.out.println("-----------------");
     }
 }
