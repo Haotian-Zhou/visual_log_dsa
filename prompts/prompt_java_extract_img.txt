@@ -203,6 +203,11 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
    * **Start:** before the main loop, print the inputs and the initial state of the main data structures.
    * **Iteration header:** begin each iteration of the main loop with a blank line and a header built from the loop's own variable, e.g. `"\n=== time " + time + " ==="` or `"\n=== i = " + i + " ==="`. Then print the main data structures as they are before anything changes in this iteration.
    * **Nested loops:** the outer loop gets the `===` header above. An inner loop that takes one step per pass (e.g. `while (l < r)`) gets a `---` header with no blank line before it, showing the pointers and the values they point to, e.g. `"--- l = 1 (nums[l] = -1), r = 6 (nums[r] = 2) ---"`. A short inner loop without a header (e.g. a duplicate-skipping `while`) echoes its condition as code at the start of each pass, like a branch echo.
+   * **Loops that run one after another (parts):** when the algorithm is a sequence of separate main loops, each doing its own job (e.g. LeetCode 143: find the middle, reverse the second half, weave the halves together), give each loop a blank line and a `===` heading that numbers the part and says what it does, e.g. `"\n=== Part 2: cut the list after slow, then reverse the second half ==="`. Print the part's setup statements (code echo + explanation) under that heading. Then give each pass a `---` header built from the loop's own variables, with no blank line before it, e.g. `"--- first = 1, second = 4 ---"`. After each loop, print why it ended (as for every loop) and the state the next part starts from. Name the parts the same way in the classic-algorithm comment at the top (`Part 1. ...`, `Part 2. ...`), so the comment and the log match.
+   * **Loop start line:** directly before each loop that gets a `===` or `---` header per pass, print the loop's first line as code, ending in `{`, then one indented line saying what each pass does, so the reader sees where the setup ends and the passes begin, e.g.
+     `"while (n > 0) {"`
+     `"  each pass moves right one node and counts n down by 1"`
+     followed by the first pass header `"--- n = 2, right = 1 ---"`. For a `for` loop, echo the whole header, e.g. `"for (int i = 0; i < nums.length; i++) {"`. A loop can run zero times, so the line describes the loop, never claims that it starts or runs (not `"loop starts: ..."`); the "why a loop ended" line then says that it never ran. Short loops without a header (e.g. a duplicate-skipping `while`) do not get this line.
    * **Code echo for every change:** after each statement that changes a main data structure (`poll`, `offer`, `push`, `pop`, `put`, `remove`, `add`, `Arrays.sort`, ...) or moves a pointer or index the algorithm depends on (`int l = i + 1`, `l++`, `r--`, `lo = mid + 1`, ...), print three things in this order:
      1. the statement as it appears in the code, with no indent, e.g. `System.out.println("maxHeap.poll()");`. For an inline object that was stored in a local variable so it can be printed (see below), echo the original one-line form from the comment, since that is the line in the original solution.
      2. a plain-English explanation, indented two spaces, e.g. `"  picked the task with the most copies left (3) -> ran 1 copy -> 2 copies left"`
@@ -228,6 +233,15 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
      * When the loop fills an array created at full size, say in the `===` heading that the slots not filled yet show default values, e.g. `"=== building pair: one [position, speed] per car (rows not filled yet show [0, 0]) ==="`.
      * A loop over a fixed range that always runs many passes doing the same small thing (e.g. 26 passes, one per letter) may print one compact line per pass instead of the three-line code echo. The line holds the header, the condition as code, the values with their names, and the change, e.g. `"--- i = 2 --- s1Count[i] == s2Count[i]: s1Count['c'] = 0 (in s1) == s2Count['c'] = 0 (in window) -> matches++ -> matches: 0 -> 1"`.
    * **Before → after:** when a value changes, show both, e.g. `"(3) -> ran 1 copy -> 2 copies left"`. Rebuild the "before" value from existing variables (e.g. `cnt + 1`, `l - 1`) rather than adding new variables.
+     * When the "before" value cannot be rebuilt, because nothing points to it any more after the change (e.g. `slow = slow.next` moves a pointer forward in a singly linked list), save it in a print-only variable directly above the change, with a `// Print-only:` comment, e.g.
+       ```java
+       // Print-only: slow's value before it moves. The solution logic never reads it.
+       int slowBefore = slow.val;
+       slow = slow.next;
+       System.out.println("slow = slow.next");
+       System.out.println("  slow moves one node: " + slowBefore + " -> " + slow.val);
+       ```
+       Save only what the print needs (a value, or a short text such as fast's path `"3 -> 2 -> 0"`, built before `fast = fast.next.next`), never a copy of a data structure. Check first whether another variable still holds it: e.g. right after `prev = cur`, the old `prev` is `cur.next`, so no extra variable is needed.
    * **Name inline objects so they can be printed:** when an object is created inside a call, such as `q.offer(new int[]{cnt, time + n});`, store it in a local variable first, keep the original one-line form as a comment directly above, and print the variable with `Arrays.toString`. This must not change what is stored or the order of operations. The code echo prints the original one-line form, as described above.
    * **Print-only variables:** a local variable used only for printing is allowed when it has a `// Print-only:` comment and the solution logic never reads it. For index or pointer problems (two pointers, binary search, sliding window), build an index-labelled view of the array, e.g. `[0]=-2  [1]=-1  [2]=-1`, by calling the `indexedView` helper below once after the last change to the array's order (e.g. right after sorting), store it in a print-only `String` variable such as `String numsWithIndex = indexedView(nums);`, and print it in each iteration header so `l` / `r` / `mid` can be read off directly. If the array changes during the algorithm, print it with `Arrays.toString` after each change instead.
    * **End of iteration:** print the main data structures again at the end of each iteration.
@@ -832,6 +846,19 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
 ```
 
    * Put the expected output in a `//` comment at the end of each test line.
+   * **Methods that return nothing and change their input in place** (`void`, e.g. LeetCode 143 Reorder List, 189 Rotate Array, 75 Sort Colors, 283 Move Zeroes): print the input, call the method on its own line, then print the same variable again, which now holds the result. The expected output comment goes on the output line:
+     ```java
+     ListNode head1 = buildList(1, 2, 3, 4);
+     System.out.println("Test 1 input:  " + listToString(head1));
+     solution.reorderList(head1);
+     System.out.println("Test 1 output: " + listToString(head1));    // 1 -> 4 -> 2 -> 3 -> null
+
+     int[] nums2 = {0, 1, 0, 3, 12};
+     System.out.println("Test 2 input:  " + Arrays.toString(nums2));
+     solution.moveZeroes(nums2);
+     System.out.println("Test 2 output: " + Arrays.toString(nums2));    // [1, 3, 12, 0, 0]
+     ```
+     Print the input before the call, because after it the variable holds the changed version. In a commented-out test, all four lines are commented out.
    * Print array results with `Arrays.toString` / `Arrays.deepToString`. Lists, maps, numbers, booleans, and strings can be printed directly.
    * For linked-list and tree problems, these small helpers are allowed (inputs only, or print-only): `buildList(int... vals)`, `buildCycleList(int[] vals, int pos)` (exactly as in the linked list helpers of step 5, for inputs that can have a cycle),`buildTree(Integer... levelOrder)` (level order, `null` for missing nodes, like LeetCode), `listToString(ListNode head)` (exactly as in the linked list helpers of step 5: `1 -> 2 -> null`, and `null` for an empty list), and `treeToString(TreeNode root)` (level order). They must not contain any solution logic.
    * For design problems (LRUCache, MinStack, Trie, etc.), create a new object per test and call its methods in the same order as the LeetCode example, printing each return value.
