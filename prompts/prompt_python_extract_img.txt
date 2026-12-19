@@ -198,7 +198,19 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
 
    * Visualization helpers should only print/display state; they should not perform the solution logic.
 
-   * For recursion/backtracking, indent prints using state that already exists (such as the current path length). Do not add parameters just for printing.
+   * For recursion/backtracking, indent prints using state that already exists (such as the current path length). Do not add parameters just for printing. When no such state exists (e.g. a tree DFS whose only state is `root`), do not indent at all, and do not add a print-only depth variable or counter either: the `===` entering headers and `---` back-in headers below already show which call is running.
+     * Start each call with a `===` header that names the call and its arguments, e.g. `"\n=== Entering invertTree(root = 4) ==="`, then print the state the call starts from.
+     * Before a recursive call, echo the call with its actual argument, e.g. `"  calling self.invertTree(root.left) = invertTree(7)"`. When it returns, the deeper calls have printed many lines in between, so print a `---` header that names the call carrying on, e.g. `"\n--- back in invertTree(root = 4) ---"`, then the code echo of the line that received the result (or of the call itself, when its result is not stored), with before -> after where a value changed.
+     * End each call with `"return ..."` and a line naming the call and what it returns, e.g. `"  invertTree(4) returns root = 4"`.
+     * **Base-case calls print one short block.** A call that returns at its base case without doing anything else (e.g. `invertTree(None)`, `maxDepth(None)`) runs once for every missing child, so in a tree about half of all calls are base cases, and the full format would bury the real work. Print such a call in two lines: the `===` header with the condition and the return on the same line, then the line naming what it returns, e.g.
+       `"\n=== Entering invertTree(root = None) === not root -> return None"`
+       `"  invertTree(None) returns None (empty subtree: nothing to invert)"`
+       These two lines replace the separate branch echo, return echo and starting-state print (no drawing of an empty tree). Since the header now depends on the branch, print it inside the base-case branch, and print the full header and starting state of every other call inside the print-only `else` of the base-case check. A call that does more than return at once (e.g. a leaf that still swaps its None children) keeps the full format.
+   * **Trees:** when the solution walks or changes a binary tree, use the tree helpers at the end of this prompt, and:
+     * In the comments and the log, a node is named by its value (`node 4`). Say so once at the top of `class Solution`, and use distinct values in every test, so each name means exactly one node.
+     * **Draw the subtree, not the whole tree.** A recursive call sees only its own subtree, so draw the subtree at the call's own node, with a label that names it, e.g. `print_tree(f"subtree at root = {root.val} after the swap:", root)`. Never draw the whole tree from inside a call: that would need a print-only reference to the original root, kept outside the call. The whole tree is still drawn twice: when the first call starts and just before it returns.
+     * Call `print_tree` at the start of each call that does more than its base case, after each change to a link (`root.left = ...`), after each recursive call returns, and before the call returns. When a few link changes belong together (e.g. the three lines of a swap through `temp`), draw once after the last of them: in between, two links can point to the same node, and the drawing would show that subtree twice. Say in the explanation lines what the links hold in between instead, e.g. `"  4.left: 2 -> 7 (temp still holds the old left child, 2)"`.
+     * Show a link change as before -> after with node values, e.g. `"  4.right: 7 -> 2"`. Use `node_name` for any value that can be `None`.
 
    Useful visualization output may include things such as:
 
@@ -277,7 +289,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
      * Above these tests, add one commented block that says, for each rare branch, the exact situation that makes it fire and why ordinary inputs rarely reach it.
      * Above each test, say which branch it hits, at which step, with the actual values, e.g. `at r = 2, 'c' (not in s1) enters -> s1_count['c'] + 1 == s2_count['c'] (0 + 1 == 1)`.
      * When a rare branch looks like it leads to one answer but the final answer is the other (e.g. `matches` goes down, yet the result is still `True`), add a test that shows this too.
-   * **Flag the best test for the hardest part.** The smallest test that shows the hardest-to-understand branches (ideally all of them in one step) starts its comment with `Best test to start with:` and a short reason.
+   * **Flag the best test for the hardest part.** The smallest test that shows the hardest-to-understand branches (ideally all of them in one step) starts its comment with `Best test to start with:` and a short reason, right after its `Test N.` label (e.g. `# # Test 4. Best test to start with: ...`).
    * **Suggested order:** directly below `solution = Solution()`, add one line that is easy to spot, listing the order to go through the tests, with the rare-branch test labelled, e.g.
      `# >>> SUGGESTED ORDER: 4, 9 (the rare + 1 / - 1 branches), 1, 2, 3, 10, 11, 12, 6, 5, 7, 8 <<<`
      Order the tests by what each one teaches:
@@ -291,8 +303,9 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
 
      Test 1 stays the only active test; the order line is a reading guide for which test to uncomment next.
    * Run every test and check from the log that it reaches the branches its comment claims.
-   * Above any test that checks a specific edge case, add a one-line comment saying what it checks. In a commented-out test, comment out that line too, so it starts with `# #`.
-   * Label LeetCode's own examples in that comment, e.g. `# # LeetCode Example 2. Single car: one fleet`.
+   * **Number every test in its comment.** Every test, active or commented out, has a comment directly above it that starts with `Test N.`, where N is the number in its print line, so each test can be found by number while reading the file. Test 1's comment already starts with `Test 1 hits every branch:`. When a test checks nothing special, the label is followed by a few words on what it shows, e.g. `# # Test 2. Rotated 4 times: the minimum is at index 4`. Never leave a test with no comment, or with a comment that does not start with its number.
+   * Above any test that checks a specific edge case, the comment says what it checks, after the `Test N.` label. In a commented-out test, comment out that line too, so it starts with `# #`.
+   * Label LeetCode's own examples in that comment, after the `Test N.` label, e.g. `# # Test 2. LeetCode Example 2. Single car: one fleet`.
    * Inputs outside LeetCode's constraints (e.g. an empty list) are allowed only when the code still handles them; label them `Outside LeetCode's constraints (...)`.
    * Work out each expected output by tracing this code, and write it in the order this code returns it, even when LeetCode accepts any order.
    * Put the expected output in a `#` comment at the end of each test line.
@@ -308,17 +321,18 @@ if __name__ == "__main__":
     print(f"Test 1: {solution.findMin(nums1)}")    # 1
     print("-----------------")
 
+    # # Test 2. LeetCode Example 2. Rotated 4 times: the minimum is at index 4
     # nums2 = [4, 5, 6, 7, 0, 1, 2]
     # print(f"Test 2: {solution.findMin(nums2)}")    # 0
     # print("-----------------")
 
-    # # Not rotated: the minimum is the first value
+    # # Test 3. Not rotated: the minimum is the first value
     # nums3 = [11, 13, 15, 17]
     # print(f"Test 3: {solution.findMin(nums3)}")    # 11
     # print("-----------------")
 ```
 
-   * For linked-list and tree problems, these small helpers are allowed (inputs only, or print-only): `build_list(*vals)`, `build_tree(level_order)` (level order, `None` for missing nodes, like LeetCode), `list_to_string(head)`, and `tree_to_string(root)` (level order). They must not contain any solution logic.
+   * For linked-list and tree problems, these small helpers are allowed (inputs only, or print-only): `build_list(*vals)`, `build_tree(level_order)` (exactly as in the tree helpers at the end of this prompt: level order, `None` for missing nodes, like LeetCode), `list_to_string(head)`, and `tree_to_string(root)` (exactly as in the tree helpers at the end of this prompt: `[4, 7, 2, 9, null, null, 1]` in LeetCode's notation, and `[]` for an empty tree). They must not contain any solution logic.
    * For design problems (LRUCache, MinStack, Trie, etc.), create a new object per test and call its methods in the same order as the LeetCode example, printing each return value.
 
 8. **Suggest a Python file name**
@@ -396,7 +410,7 @@ if __name__ == "__main__":
 
    * Go through every step of this prompt and bring the file in line with it. The solution code stays exactly as it is (step 10): change only comments, prints, print-only code, print helpers, the docstring blocks of step 6, and tests.
    * Keep the existing tests and their expected outputs. Add tests only where step 7 has a gap: the smallest test through the common branches, the rare-branch tests, a `Best test to start with:` test, and a test for every situation of a branch.
-   * Tests may be renumbered so the rare-branch tests sit together below their explanation block. Update the suggested-order line and every comment that names a test number to match.
+   * Tests may be renumbered so the rare-branch tests sit together below their explanation block. Update the suggested-order line, the `Test N.` labels, and every comment that names a test number to match.
    * Make Test 1 the only active test, even when the file currently runs a different one.
    * Rewrite old labels in the current form, e.g. `# Original quirk:` becomes `# Original-code quirk:` with the usual interview form written out as code (step 3).
    * Check every existing `Original-code quirk:` against step 3. If the code already is the usual interview form (e.g. one `if`, not a `while`, in the standard solution), the comment is not a quirk: keep the explanation as a plain comment.
@@ -536,4 +550,151 @@ def indexed_view(s: str) -> str:
     for k, ch in enumerate(s):
         parts.append(f"[{k}]={ch}")
     return "  ".join(parts)
+```
+
+---
+in addition for 5. **Add simple visualization/debugging output**
+for binary tree problems (`TreeNode`), directly use and add to the top of the .py file these helpers (add only the ones the file uses, e.g. no `print_tree` and `height` when the log never draws a tree; change only the example in the `print_tree` comment to match the problem). `print_tree` draws the tree with each parent centred above its children and a `/` or `\` for each link that exists; a missing child leaves a gap, e.g. after the swap at node 4 in LeetCode 226:
+```
+  subtree at root = 4 after the swap:
+              4
+           /     \
+        7           2
+          \       /
+           9     1
+```
+`tree_to_string` gives LeetCode's level order for the `Test N input:` / `Test N output:` lines, and `build_tree` reads the same format, e.g. `build_tree([4, 2, 7, 1, None, None, 9])`. They need `from collections import deque` and `from typing import List, Optional`.
+```python
+# Print-only helper: names a node by its value, or "None" when there is no node,
+# e.g. 4 or None.
+# It does NOT take part in the solution logic; it only builds text to print.
+def node_name(node: Optional[TreeNode]) -> str:
+    if node is None:
+        return "None"
+    return str(node.val)
+
+
+# Print-only helper: shows a tree in level order the way LeetCode writes it,
+# e.g. [4, 7, 2, 9, null, null, 1]. Missing children inside the tree show as null,
+# trailing nulls are left out, and an empty tree shows as [].
+# It does NOT take part in the solution logic; it only builds text to print.
+def tree_to_string(root: Optional[TreeNode]) -> str:
+    items = []
+    q = deque([root])
+    while q:
+        node = q.popleft()
+        if node is None:
+            items.append("null")
+        else:
+            items.append(str(node.val))
+            q.append(node.left)
+            q.append(node.right)
+    # Drop the trailing nulls, like LeetCode does
+    while items and items[-1] == "null":
+        items.pop()
+    return "[" + ", ".join(items) + "]"
+
+
+# Print-only helper used by print_tree: the number of levels in the tree
+# (0 for an empty tree, 1 for a single node).
+# It does NOT take part in the solution logic; it only measures the tree for drawing.
+def height(node: Optional[TreeNode]) -> int:
+    if node is None:
+        return 0
+    return 1 + max(height(node.left), height(node.right))
+
+
+# Print-only helper: draws the tree below root, each parent centred above its children,
+# with / and \ for the links that exist, e.g. for [4, 2, 7, 1, null, null, 9]:
+#           4
+#        /     \
+#     2           7
+#   /               \
+#  1                 9
+# A missing child leaves a gap. An empty tree prints (empty tree).
+# It does NOT take part in the solution logic; it only displays the state.
+def print_tree(label: str, root: Optional[TreeNode]) -> None:
+    print(f"  {label}")
+    if root is None:
+        print("    (empty tree)")
+        return
+
+    # Lay the tree out level by level as if it were full: level d has 2^d slots,
+    # and the children of slot k sit in slots 2k and 2k + 1 of the next level.
+    depth = height(root)
+    levels = []
+    level = [root]
+    for _ in range(depth):
+        levels.append(level)
+        next_level = []
+        for node in level:
+            if node is not None:
+                next_level.append(node.left)
+                next_level.append(node.right)
+            else:
+                next_level.append(None)
+                next_level.append(None)
+        level = next_level
+
+    # Every value is printed inside a cell of the same width
+    cell = 0
+    for row in levels:
+        for node in row:
+            if node is not None:
+                cell = max(cell, len(str(node.val)))
+    cell += 2
+    width = (2 ** depth - 1) * cell
+
+    for d in range(depth):
+        indent = (2 ** (depth - d - 1) - 1) * cell
+        spacing = (2 ** (depth - d) - 1) * cell
+        nodes = levels[d]
+
+        # The values of this level
+        value_line = [" "] * width
+        for k, node in enumerate(nodes):
+            if node is not None:
+                col = indent + k * (cell + spacing)
+                value_line[col:col + cell] = list(str(node.val).center(cell))
+        print("    " + "".join(value_line).rstrip())
+
+        # The links down to the next level: / halfway to a left child, \ to a right child
+        if d < depth - 1:
+            child_indent = (2 ** (depth - d - 2) - 1) * cell
+            child_spacing = (2 ** (depth - d - 1) - 1) * cell
+            link_line = [" "] * width
+            for k, node in enumerate(nodes):
+                if node is None:
+                    continue
+                parent_center = indent + k * (cell + spacing) + cell // 2
+                if node.left is not None:
+                    child_center = child_indent + (2 * k) * (cell + child_spacing) + cell // 2
+                    link_line[(parent_center + child_center) // 2] = "/"
+                if node.right is not None:
+                    child_center = child_indent + (2 * k + 1) * (cell + child_spacing) + cell // 2
+                    # + 1 rounds up, so \ sits as close to its child as / does
+                    link_line[(parent_center + child_center + 1) // 2] = "\\"
+            print("    " + "".join(link_line).rstrip())
+
+
+# Input helper: builds a tree from LeetCode's level order, with None for a missing child,
+# e.g. build_tree([4, 2, 7, 1, None, None, 9]). build_tree([]) returns None.
+# It does NOT take part in the solution logic; it only builds test input.
+def build_tree(level_order: List[Optional[int]]) -> Optional[TreeNode]:
+    if not level_order or level_order[0] is None:
+        return None
+    root = TreeNode(level_order[0])
+    q = deque([root])
+    i = 1
+    while q and i < len(level_order):
+        node = q.popleft()
+        if i < len(level_order) and level_order[i] is not None:
+            node.left = TreeNode(level_order[i])
+            q.append(node.left)
+        i += 1
+        if i < len(level_order) and level_order[i] is not None:
+            node.right = TreeNode(level_order[i])
+            q.append(node.right)
+        i += 1
+    return root
 ```

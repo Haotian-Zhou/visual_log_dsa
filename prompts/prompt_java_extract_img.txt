@@ -108,7 +108,17 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
        slow.next = null;
        ListNode prev = null;
        ```
-       When the value is a literal (`null`, `0`), repeat it in each statement. Otherwise, compute it once and copy it from the variable just assigned (`a = b = f(x);` becomes `b = f(x);` then `a = b;`), so the value is still computed only once. This does not change the algorithm: the same assignments run in the same order with the same values. The clean Java copy (step 6) uses the split form too, without the comment.
+       **When the original is Python, split it in Python's order instead.** Python evaluates the value once and then assigns the targets from left to right (`prev.next = nxt.prev = node` runs `prev.next = node` first, then `nxt.prev = node`), the opposite of Java. Keep the original line in a comment marked `Original code (chained assignment):`, and say that Python assigns left to right, unlike a Java chain:
+       ```java
+       // Original code (chained assignment): prev.next = nxt.prev = node
+       // Python assigns the targets of a chain from left to right, each one the same
+       // value: first prev.next = node, then nxt.prev = node.
+       // (Java would run a chain right to left, so it is split here in Python's order.)
+       prev.next = node;
+       nxt.prev = node;
+       ```
+       The order matters when one target changes what a later target refers to: Python's `node = node.next = other` first moves `node` to `other`, then sets `other.next = other`, while the Java line `node = node.next = other;` sets the OLD node's `next`. So always follow the original language's order, even when it makes no difference.
+       When the value is a literal (`null`, `0`), repeat it in each statement. Otherwise, compute it once and copy it from the variable just assigned (Java's `a = b = f(x);` becomes `b = f(x);` then `a = b;`; Python's `a = b = f(x)` becomes `a = f(x);` then `b = a;`), so the value is still computed only once. This does not change the algorithm: the same assignments run in the same order with the same values. The clean Java copy (step 6) uses the split form too, without the comment.
    * The Java code must compile and run on Java 17 or newer, using only the standard library.
 
 3. **Add beginner-friendly comments**
@@ -347,10 +357,14 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
     }
 ```
    * Print code follows the same explicit style as step 2: no streams or method references.
-   * For recursion/backtracking, indent prints using state that already exists (such as the current path length). Do not add parameters just for printing.
+   * For recursion/backtracking, indent prints using state that already exists (such as the current path length). Do not add parameters just for printing. When no such state exists (e.g. a tree DFS whose only state is `root`), do not indent at all, and do not add a print-only depth field or counter either: the `===` entering headers and `---` back-in headers below already show which call is running.
      * Start each call with a `===` header that names the call and its arguments, e.g. `"\n=== Entering reverseList(head = 3) ==="`, then print the state the call starts from.
      * Before a recursive call, echo the call with its actual argument, e.g. `"  calling reverseList(head.next) = reverseList(4)"`. When it returns, the deeper calls have printed many lines in between, so print a `---` header that names the call carrying on, e.g. `"\n--- back in reverseList(head = 3) ---"`, then the code echo of the line that received the result, with before -> after, e.g. `"newHead = reverseList(head.next)"` followed by `"  newHead: 3 -> 5"`.
      * End each call with `"return ..."` and a line naming the call and what it returns, e.g. `"  reverseList(3) returns newHead = 5"`.
+     * **Base-case calls print one short block.** A call that returns at its base case without doing anything else (e.g. `invertTree(null)`, `maxDepth(null)`) runs once for every missing child, so in a tree about half of all calls are base cases, and the full format would bury the real work. Print such a call in two lines: the `===` header with the condition and the return on the same line, then the line naming what it returns, e.g.
+       `"\n=== Entering invertTree(root = null) === root == null -> return null"`
+       `"  invertTree(null) returns null (empty subtree: nothing to invert)"`
+       These two lines replace the separate branch echo, return echo and starting-state print (no drawing of an empty tree). Since the header now depends on the branch, print it inside the base-case branch, and print the full header and starting state of every other call inside the print-only `else` of the base-case check. A call that does more than return at once (e.g. a leaf that still swaps its null children) keeps the full format.
 
    Useful visualization output may include things such as:
 
@@ -430,7 +444,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
         }
     }
 
-    // Print-only helper used by printHeap: centres text inside a fixed-width cell.
+    // Print-only helper used by printHeap and printTree: centres text inside a fixed-width cell.
     static String center(String s, int width) {
         int total = Math.max(0, width - s.length());
         int left = total / 2;
@@ -751,6 +765,188 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
     }
 ```
 
+   **Tree helpers:** when the solution walks or changes a binary tree (`TreeNode`), add exactly these helpers as `private static` methods of the outer public class, plus `center` from the heap helpers above (add it once, even when the file also uses `printHeap`). Change only the example in the `printTree` comment to match the problem. `printTree` draws the tree with each parent centred above its children and a `/` or `\` for each link that exists; a missing child leaves a gap, e.g. after the swap at node 4 in LeetCode 226:
+
+```
+  subtree at root = 4 after the swap:
+              4
+           /     \
+        7           2
+          \       /
+           9     1
+```
+
+   * In the comments and the log, a node is named by its value (`node 4`), as for linked lists. Say so once at the top of `Solution`, and use distinct values in every test, so each name means exactly one node.
+   * **Draw the subtree, not the whole tree.** A recursive call sees only its own subtree, so draw the subtree at the call's own node, with a label that names it, e.g. `printTree("subtree at root = " + root.val + " after the swap:", root)`. Never draw the whole tree from inside a call: that would need a print-only reference to the original root, kept outside the call. The whole tree is still drawn twice: when the first call starts and just before it returns.
+   * Call `printTree` at the start of each call that does more than its base case, after each change to a link (`root.left = ...`), after each recursive call returns, and before the call returns. When a few link changes belong together (e.g. the three lines of a swap through `temp`), draw once after the last of them: in between, two links can point to the same node, and the drawing would show that subtree twice. Say in the explanation lines what the links hold in between instead, e.g. `"  4.left: 2 -> 7 (temp still holds the old left child, 2)"`.
+   * Show a link change as before -> after with node values, e.g. `"  4.right: 7 -> 2"`. Use `nodeName` for any value that can be `null`.
+   * `treeToString` prints a tree in LeetCode's level order (`[4, 7, 2, 9, null, null, 1]`, and `[]` for an empty tree), for the `Test N input:` / `Test N output:` lines in `main`. Build test trees with `buildTree`, which reads the same format, e.g. `buildTree(4, 2, 7, 1, null, null, 9)`.
+   * Add only the helpers the file uses (e.g. a problem whose log never draws a tree needs neither `printTree` nor `height`).
+
+```java
+    // Print-only helper: names a node by its value, or "null" when there is no node,
+    // e.g. 4 or null.
+    // It does NOT take part in the solution logic; it only builds text to print.
+    private static String nodeName(TreeNode node) {
+        if (node == null) {
+            return "null";
+        }
+        return String.valueOf(node.val);
+    }
+
+    // Print-only helper: shows a tree in level order the way LeetCode writes it,
+    // e.g. [4, 7, 2, 9, null, null, 1]. Missing children inside the tree show as null,
+    // trailing nulls are left out, and an empty tree shows as [].
+    // It does NOT take part in the solution logic; it only builds text to print.
+    // Java note: LinkedList is used as the queue because it accepts null entries,
+    // while ArrayDeque throws NullPointerException on offer(null).
+    private static String treeToString(TreeNode root) {
+        List<String> items = new ArrayList<>();
+        Queue<TreeNode> q = new LinkedList<>();
+        q.offer(root);
+        while (!q.isEmpty()) {
+            TreeNode node = q.poll();
+            if (node == null) {
+                items.add("null");
+            } else {
+                items.add(String.valueOf(node.val));
+                q.offer(node.left);
+                q.offer(node.right);
+            }
+        }
+        // Drop the trailing nulls, like LeetCode does
+        while (!items.isEmpty() && items.get(items.size() - 1).equals("null")) {
+            items.remove(items.size() - 1);
+        }
+        return items.toString();
+    }
+
+    // Print-only helper used by printTree: the number of levels in the tree
+    // (0 for an empty tree, 1 for a single node).
+    // It does NOT take part in the solution logic; it only measures the tree for drawing.
+    private static int height(TreeNode node) {
+        if (node == null) {
+            return 0;
+        }
+        return 1 + Math.max(height(node.left), height(node.right));
+    }
+
+    // Print-only helper: draws the tree below root, each parent centred above its children,
+    // with / and \ for the links that exist, e.g. for [4, 2, 7, 1, null, null, 9]:
+    //           4
+    //        /     \
+    //     2           7
+    //   /               \
+    //  1                 9
+    // A missing child leaves a gap. An empty tree prints (empty tree).
+    // It does NOT take part in the solution logic; it only displays the state.
+    private static void printTree(String label, TreeNode root) {
+        System.out.println("  " + label);
+        if (root == null) {
+            System.out.println("    (empty tree)");
+            return;
+        }
+
+        // Lay the tree out level by level as if it were full: level d has 2^d slots,
+        // and the children of slot k sit in slots 2k and 2k + 1 of the next level.
+        int depth = height(root);
+        List<TreeNode[]> levels = new ArrayList<>();
+        TreeNode[] level = new TreeNode[]{root};
+        for (int d = 0; d < depth; d++) {
+            levels.add(level);
+            TreeNode[] next = new TreeNode[level.length * 2];
+            for (int k = 0; k < level.length; k++) {
+                if (level[k] != null) {
+                    next[2 * k] = level[k].left;
+                    next[2 * k + 1] = level[k].right;
+                }
+            }
+            level = next;
+        }
+
+        // Every value is printed inside a cell of the same width
+        int cell = 0;
+        for (TreeNode[] row : levels) {
+            for (TreeNode node : row) {
+                if (node != null) {
+                    cell = Math.max(cell, String.valueOf(node.val).length());
+                }
+            }
+        }
+        cell += 2;
+        int width = ((1 << depth) - 1) * cell;
+
+        for (int d = 0; d < depth; d++) {
+            int indent = ((1 << (depth - d - 1)) - 1) * cell;
+            int spacing = ((1 << (depth - d)) - 1) * cell;
+            TreeNode[] nodes = levels.get(d);
+
+            // The values of this level
+            char[] valueLine = " ".repeat(width).toCharArray();
+            for (int k = 0; k < nodes.length; k++) {
+                if (nodes[k] != null) {
+                    String text = center(String.valueOf(nodes[k].val), cell);
+                    int col = indent + k * (cell + spacing);
+                    for (int i = 0; i < text.length(); i++) {
+                        valueLine[col + i] = text.charAt(i);
+                    }
+                }
+            }
+            System.out.println("    " + new String(valueLine).stripTrailing());
+
+            // The links down to the next level: / halfway to a left child, \ to a right child
+            if (d < depth - 1) {
+                int childIndent = ((1 << (depth - d - 2)) - 1) * cell;
+                int childSpacing = ((1 << (depth - d - 1)) - 1) * cell;
+                char[] linkLine = " ".repeat(width).toCharArray();
+                for (int k = 0; k < nodes.length; k++) {
+                    if (nodes[k] == null) {
+                        continue;
+                    }
+                    int parentCenter = indent + k * (cell + spacing) + cell / 2;
+                    if (nodes[k].left != null) {
+                        int childCenter = childIndent + (2 * k) * (cell + childSpacing) + cell / 2;
+                        linkLine[(parentCenter + childCenter) / 2] = '/';
+                    }
+                    if (nodes[k].right != null) {
+                        int childCenter = childIndent + (2 * k + 1) * (cell + childSpacing) + cell / 2;
+                        // + 1 rounds up, so \ sits as close to its child as / does
+                        linkLine[(parentCenter + childCenter + 1) / 2] = '\\';
+                    }
+                }
+                System.out.println("    " + new String(linkLine).stripTrailing());
+            }
+        }
+    }
+
+    // Input helper: builds a tree from LeetCode's level order, with null for a missing child,
+    // e.g. buildTree(4, 2, 7, 1, null, null, 9). buildTree() with no values returns null.
+    // It does NOT take part in the solution logic; it only builds test input.
+    private static TreeNode buildTree(Integer... levelOrder) {
+        if (levelOrder.length == 0 || levelOrder[0] == null) {
+            return null;
+        }
+        TreeNode root = new TreeNode(levelOrder[0]);
+        Queue<TreeNode> q = new ArrayDeque<>();
+        q.offer(root);
+        int i = 1;
+        while (!q.isEmpty() && i < levelOrder.length) {
+            TreeNode node = q.poll();
+            if (i < levelOrder.length && levelOrder[i] != null) {
+                node.left = new TreeNode(levelOrder[i]);
+                q.offer(node.left);
+            }
+            i++;
+            if (i < levelOrder.length && levelOrder[i] != null) {
+                node.right = new TreeNode(levelOrder[i]);
+                q.offer(node.right);
+            }
+            i++;
+        }
+        return root;
+    }
+```
+
 6. **Include a clean Java copy and a Python version in comments**
 
    Right above `public static void main`, add two block comments (`/* ... */`), in this order: (a) the clean Java copy, then (b) the Python version.
@@ -804,7 +1000,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
      * Above these tests, add one commented block that says, for each rare branch, the exact situation that makes it fire and why ordinary inputs rarely reach it.
      * Above each test, say which branch it hits, at which step, with the actual values, e.g. `at r = 2, 'c' (not in s1) enters -> s1Count['c'] + 1 == s2Count['c'] (0 + 1 == 1)`.
      * When a rare branch looks like it leads to one answer but the final answer is the other (e.g. `matches` goes down, yet the result is still `true`), add a test that shows this too.
-   * **Flag the best test for the hardest part.** The smallest test that shows the hardest-to-understand branches (ideally all of them in one step) starts its comment with `Best test to start with:` and a short reason.
+   * **Flag the best test for the hardest part.** The smallest test that shows the hardest-to-understand branches (ideally all of them in one step) starts its comment with `Best test to start with:` and a short reason, right after its `Test N.` label (e.g. `// // Test 4. Best test to start with: ...`).
    * **Suggested order:** directly below `Solution solution = new Solution();`, add one line that is easy to spot, listing the order to go through the tests, with the rare-branch test labelled, e.g.
      `// >>> SUGGESTED ORDER: 4, 9 (the rare + 1 / - 1 branches), 1, 2, 3, 10, 11, 12, 6, 5, 7, 8 <<<`
      Order the tests by what each one teaches:
@@ -818,8 +1014,9 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
 
      Test 1 stays the only active test; the order line is a reading guide for which test to uncomment next.
    * Run every test and check from the log that it reaches the branches its comment claims. In the logs of the edge-case tests (empty input, single element) and of each loop's last pass, read every explanation line and check it is true there (step 5).
-   * Above any test that checks a specific edge case, add a one-line comment saying what it checks. In a commented-out test, comment out that line too, so it starts with `// //`.
-   * Label LeetCode's own examples in that comment, e.g. `// // LeetCode Example 2. Single car: one fleet`.
+   * **Number every test in its comment.** Every test, active or commented out, has a comment directly above it that starts with `Test N.`, where N is the number in its print line, so each test can be found by number while reading the file. Test 1's comment already starts with `Test 1 hits every branch:`. When a test checks nothing special, the label is followed by a few words on what it shows, e.g. `// // Test 2. Rotated 4 times: the minimum is at index 4`. Never leave a test with no comment, or with a comment that does not start with its number.
+   * Above any test that checks a specific edge case, the comment says what it checks, after the `Test N.` label. In a commented-out test, comment out that line too, so it starts with `// //`.
+   * Label LeetCode's own examples in that comment, after the `Test N.` label, e.g. `// // Test 2. LeetCode Example 2. Single car: one fleet`.
    * Inputs outside LeetCode's constraints (e.g. an empty array) are allowed only when the code still handles them; label them `Outside LeetCode's constraints (...)`.
    * Work out each expected output by tracing this code, and write it in the order this code returns it, even when LeetCode accepts any order.
 
@@ -834,11 +1031,12 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
         System.out.println("Test 1: " + solution.findMin(nums1));    // 1
         System.out.println("-----------------");
 
+        // // Test 2. LeetCode Example 2. Rotated 4 times: the minimum is at index 4
         // int[] nums2 = {4, 5, 6, 7, 0, 1, 2};
         // System.out.println("Test 2: " + solution.findMin(nums2));    // 0
         // System.out.println("-----------------");
 
-        // // Not rotated: the minimum is the first value
+        // // Test 3. Not rotated: the minimum is the first value
         // int[] nums3 = {11, 13, 15, 17};
         // System.out.println("Test 3: " + solution.findMin(nums3));    // 11
         // System.out.println("-----------------");
@@ -860,7 +1058,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
      ```
      Print the input before the call, because after it the variable holds the changed version. In a commented-out test, all four lines are commented out.
    * Print array results with `Arrays.toString` / `Arrays.deepToString`. Lists, maps, numbers, booleans, and strings can be printed directly.
-   * For linked-list and tree problems, these small helpers are allowed (inputs only, or print-only): `buildList(int... vals)`, `buildCycleList(int[] vals, int pos)` (exactly as in the linked list helpers of step 5, for inputs that can have a cycle),`buildTree(Integer... levelOrder)` (level order, `null` for missing nodes, like LeetCode), `listToString(ListNode head)` (exactly as in the linked list helpers of step 5: `1 -> 2 -> null`, and `null` for an empty list), and `treeToString(TreeNode root)` (level order). They must not contain any solution logic.
+   * For linked-list and tree problems, these small helpers are allowed (inputs only, or print-only): `buildList(int... vals)`, `buildCycleList(int[] vals, int pos)` (exactly as in the linked list helpers of step 5, for inputs that can have a cycle), `buildTree(Integer... levelOrder)` (exactly as in the tree helpers of step 5: level order, `null` for missing nodes, like LeetCode), `listToString(ListNode head)` (exactly as in the linked list helpers of step 5: `1 -> 2 -> null`, and `null` for an empty list), and `treeToString(TreeNode root)` (exactly as in the tree helpers of step 5: `[4, 7, 2, 9, null, null, 1]`, and `[]` for an empty tree). They must not contain any solution logic.
    * For design problems (LRUCache, MinStack, Trie, etc.), create a new object per test and call its methods in the same order as the LeetCode example, printing each return value.
 
 8. **File structure: runnable with one command**
@@ -872,7 +1070,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
    * The first line of the file is a comment with the run command: `// Run: java <FileName>.java`
    * Then the imports. Always import everything the code uses: `import java.util.*;` plus anything else needed, so the file runs without me adding imports.
    * Every file is self-contained. Never import, extend, or call a class or method from another file in this project, even when another file already has the exact same helper: copy the helper into this file instead. Only import from the Java standard library (`java.util.*`, `java.util.function.*`, ...).
-   * Order inside the public class: print/build helpers (`printHeap`, `printQueue`, `center`, `indexedView`, `fmt`, `fmtList`, `LABEL_WIDTH`, `nodeName`, `listToString`, `printList`, `buildList`, `buildCycleList`, ...) → node classes and records → `Solution` → the clean Java comment block → the Python comment block → `main`.
+   * Order inside the public class: print/build helpers (`printHeap`, `printQueue`, `center`, `indexedView`, `fmt`, `fmtList`, `LABEL_WIDTH`, `nodeName`, `listToString`, `printList`, `buildList`, `buildCycleList`, `treeToString`, `height`, `printTree`, `buildTree`, ...) → node classes and records → `Solution` → the clean Java comment block → the Python comment block → `main`.
    * If the solution uses `ListNode`, `TreeNode`, `Node`, or another LeetCode-provided class that is not shown, implement it to match LeetCode's definition.
 
 9. **Suggest a Java file name**
@@ -941,7 +1139,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
 
    * Go through every step of this prompt and bring the file in line with it. The solution code stays exactly as it is (step 11): change only comments, prints, print-only code, print helpers, the comment blocks of step 6, and tests.
    * Keep the existing tests and their expected outputs. Add tests only where step 7 has a gap: the smallest test through the common branches, the rare-branch tests, a `Best test to start with:` test, and a test for every situation of a branch.
-   * Tests may be renumbered so the rare-branch tests sit together below their explanation block. Update the suggested-order line and every comment that names a test number to match.
+   * Tests may be renumbered so the rare-branch tests sit together below their explanation block. Update the suggested-order line, the `Test N.` labels, and every comment that names a test number to match.
    * Make Test 1 the only active test, even when the file currently runs a different one.
    * Rewrite old labels in the current form, e.g. `// Original quirk:` becomes `// Original-code quirk:` with the usual interview form written out as code (step 3).
    * Check every existing `Original-code quirk:` against step 3. If the code already is the usual interview form (e.g. one `if`, not a `while`, in the standard solution), the comment is not a quirk: keep the explanation as a plain comment.
