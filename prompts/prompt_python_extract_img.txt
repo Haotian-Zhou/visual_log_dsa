@@ -125,7 +125,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
      3. the updated structure, or, for a pointer move, the moved pointer as before -> after next to the other pointer's current value, e.g. `"  l: 3 -> 4, r = 6"`
    * **Values that decide a branch:** when a line computes the value the next `if` tests (a sum, `mid`, a window length), echo the line as code and then show the arithmetic with the actual values, e.g. `three_sum = a + nums[l] + nums[r]` followed by `"  -2 + 0 + 2 = 0"`.
    * **Branch echo:** when entering an important `if`, `elif`, or `else`, first print the condition that holds, written as code with no indent, e.g. `"count1 == count2"` in the `if` and `"count1 != count2"` in the `else`.
-   * **Print-only `else` branches:** for each important `if` without an `else`, add an `else` that only prints why the condition is false. If it can be false for more than one reason (e.g. `q and q[0][1] == time`), use a nested print-only `if` / `else` that explains each case separately. These branches contain only prints and comments, never solution logic.
+   * **Print-only `else` branches:** for each important `if` without an `else`, add an `else` that only prints why the condition is false. If it can be false for more than one reason (e.g. `q and q[0][1] == time`), use a nested print-only `if` / `else` that explains each case separately. These branches contain only prints and comments, never solution logic. When the value was already taken out earlier in the pass (e.g. a `null` popped at the top of the loop), say so instead of implying another pop, e.g. `"  this missing child was already popped above: nothing to add or push"`.
    * **Compound conditions: show each part with its values.** When a branch is entered because of a condition with more than one part, whether written out (`a and b`, `a or b`) or implied (an `else` reached only because every earlier `if` / `elif` check was false), print the whole condition as code (the branch echo), then one indented line per part with the actual values and what that part means, e.g. after `"newInterval[1] >= intervals[i][0] and newInterval[0] <= intervals[i][1]"`:
      `"  newInterval[1] = 9 >= intervals[0][0] = 4 (newInterval does not end before intervals[0] starts)"`
      `"  newInterval[0] = 2 <= intervals[0][1] = 8 (newInterval does not start after intervals[0] ends)"`
@@ -202,6 +202,8 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
      * Start each call with a `===` header that names the call and its arguments, e.g. `"\n=== Entering invertTree(root = 4) ==="`, then print the state the call starts from.
      * Before a recursive call, echo the call with its actual argument, e.g. `"  calling self.invertTree(root.left) = invertTree(7)"`. When it returns, the deeper calls have printed many lines in between, so print a `---` header that names the call carrying on, e.g. `"\n--- back in invertTree(root = 4) ---"`, then the code echo of the line that received the result (or of the call itself, when its result is not stored), with before -> after where a value changed.
      * End each call with `"return ..."` and a line naming the call and what it returns, e.g. `"  invertTree(4) returns root = 4"`.
+     * **Calls that end without a `return` statement** (e.g. a traversal helper that appends to `self.res`) have no line to echo, so print no `"return"` line: end with one line naming the call and what it changed, e.g. `"  inorder(2) returns: the subtree at node 2 added [4, 2] (left subtree, then 2, then right subtree)"`. To show what one call added, save `len(self.res)` at the start of the call in a print-only variable (`start_size = len(self.res)`) and print `self.res[start_size:]`. In the `---` back-in block, echo the call itself (e.g. `"self.inorder(node.left)"`) and say what it added, or that it returned at once because its argument was `None`.
+     * **Name recursive results so they can be printed:** when recursive calls sit inside one expression, such as `return 1 + max(self.maxDepth(root.left), self.maxDepth(root.right))`, store each call's result in a local variable first, in the order Python runs them (left to right), and then use the variables in the original expression: `left_depth = self.maxDepth(root.left)`, `right_depth = self.maxDepth(root.right)`, `return 1 + max(left_depth, right_depth)`. Keep the original line in a comment marked `Original code:` directly above, saying that the calls still run in the same order and the result is the same. This gives each call its own `---` back-in block with the value it returned. The clean code in the Java / Python comment blocks keeps the original one-line form.
      * **Base-case calls print one short block.** A call that returns at its base case without doing anything else (e.g. `invertTree(None)`, `maxDepth(None)`) runs once for every missing child, so in a tree about half of all calls are base cases, and the full format would bury the real work. Print such a call in two lines: the `===` header with the condition and the return on the same line, then the line naming what it returns, e.g.
        `"\n=== Entering invertTree(root = None) === not root -> return None"`
        `"  invertTree(None) returns None (empty subtree: nothing to invert)"`
@@ -210,7 +212,18 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
      * In the comments and the log, a node is named by its value (`node 4`). Say so once at the top of `class Solution`, and use distinct values in every test, so each name means exactly one node.
      * **Draw the subtree, not the whole tree.** A recursive call sees only its own subtree, so draw the subtree at the call's own node, with a label that names it, e.g. `print_tree(f"subtree at root = {root.val} after the swap:", root)`. Never draw the whole tree from inside a call: that would need a print-only reference to the original root, kept outside the call. The whole tree is still drawn twice: when the first call starts and just before it returns.
      * Call `print_tree` at the start of each call that does more than its base case, after each change to a link (`root.left = ...`), after each recursive call returns, and before the call returns. When a few link changes belong together (e.g. the three lines of a swap through `temp`), draw once after the last of them: in between, two links can point to the same node, and the drawing would show that subtree twice. Say in the explanation lines what the links hold in between instead, e.g. `"  4.left: 2 -> 7 (temp still holds the old left child, 2)"`.
+     * **When the solution never changes the tree** (traversals such as LeetCode 94, 144, 145, or a search that only reads values), redrawing it after each recursive call adds nothing. Draw the subtree once at the start of each call that does more than its base case, and the whole tree once more just before the main method returns, labelled e.g. `"whole tree (never changed by the traversal):"`. In an iterative solution, draw the whole tree after the setup, the subtree at `cur` when a pass starts walking a new subtree, and the whole tree again before the return.
+     * **Stacks and queues of nodes (iterative tree solutions):** print them by node value, never the raw list (which prints object addresses), through a print-only helper that returns the text, e.g. `stack_to_string(stack)` → `[1, 2, None]`, with `node_name` so `None` entries show as `None`. A Python list used as a stack has its top at the end, so label it e.g. `"stack (top last): "`. When two stacks are always pushed and popped together (e.g. nodes and their `visit` flags), show them as one list of pairs, e.g. `[2 (True), None (False), 4 (True)]`, and print them only after both halves of a push or pop pair, when their lengths match again.
      * Show a link change as before -> after with node values, e.g. `"  4.right: 7 -> 2"`. Use `node_name` for any value that can be `None`.
+     * **Draw each test's input tree in its comment**, below the description and a blank comment line, directly above the `build_tree` line. Take the drawing from `print_tree`'s output (run it, don't draw by hand), without the label line, and use the test's own comment prefix (`# #` in a commented-out test). An empty tree is `(empty tree)`. E.g.
+       ```python
+       # # Test 2. Best test to start with: ...
+       # #
+       # #     1
+       # #   /   \
+       # #  2     3
+       # root2 = build_tree([1, 2, 3])
+       ```
 
    Useful visualization output may include things such as:
 
@@ -308,6 +321,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
    * Label LeetCode's own examples in that comment, after the `Test N.` label, e.g. `# # Test 2. LeetCode Example 2. Single car: one fleet`.
    * Inputs outside LeetCode's constraints (e.g. an empty list) are allowed only when the code still handles them; label them `Outside LeetCode's constraints (...)`.
    * Work out each expected output by tracing this code, and write it in the order this code returns it, even when LeetCode accepts any order.
+   * **Other solutions to the same problem** (`_dfs_recursive` / `_dfs_iterative` / `_bfs_iterative`, `_2`, ...): when a file for the same problem already exists in the folder, reuse its test inputs, numbering and suggested order where they fit, so the two logs can be compared side by side. Add or change a test only where this solution has a branch the old tests do not reach, or needs another example to show its point.
    * Put the expected output in a `#` comment at the end of each test line.
 
    Use one `Solution` object and direct individual test calls like:
@@ -351,6 +365,15 @@ if __name__ == "__main__":
 
    `lc_<problem_name>.py`
 
+   **Tree, graph and grid solutions: add the search and the style.** When the solution walks a tree (or a graph or grid) with Depth-First or Breadth-First Search, end the file name with two parts: `_dfs` or `_bfs` for the search, then `_recursive` when it calls itself or `_iterative` when it uses an explicit stack or queue instead. Every tree solution gets the suffix, even when it is the only file for the problem, so all versions of a problem sit side by side in one folder:
+
+   `lc_104_maximum_depth_of_binary_tree_dfs_recursive.py`
+   `lc_94_binary_tree_inorder_traversal_dfs_iterative.py`
+   `lc_102_binary_tree_level_order_traversal_bfs_iterative.py`
+   `lc_102_binary_tree_level_order_traversal_dfs_recursive.py` (a DFS that collects values level by level is still DFS)
+
+   `_bfs_recursive` is rare, but follows the same pattern. The suffix is lowercase like the rest of the name, and goes last, after any other suffix (e.g. `lc_200_number_of_islands_2_bfs_iterative.py`).
+
 9. **Response format**
 
    Return the response in exactly this order:
@@ -381,7 +404,7 @@ if __name__ == "__main__":
    * add beginner-friendly comments, `# Original-code quirk:` comments, and `# Java:` (or other source-language) comments
    * add useful `print()` statements for visualization, following the log format in step 5
    * add the clean Python copy and the Java translation as docstring comments (step 6)
-   * add print-only `else` branches, print-only loop-exit explanations, and print-only variables (step 5)
+   * add print-only `else` branches, print-only loop-exit explanations, and print-only variables, and store the results of recursive calls inside one expression in local variables (step 5)
    * add a small print-only visualization helper when a complex data structure genuinely benefits from one, and print-only text helpers for explanation text built more than twice (step 5)
    * add the input-building/printing helpers allowed in step 7
    * add ready-to-run test cases

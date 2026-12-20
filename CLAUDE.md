@@ -20,7 +20,7 @@ python3 two_pointers_python/lc_15_3sum.py   # Python 3.10
 ## Layout
 
 - `<topic>_java/` and `<topic>_python/` folders (e.g. `two_pointers_java/` + `two_pointers_python/`) hold the same problems in each language. Not every topic has both yet.
-- Naming: `Lc<num>_<PascalCaseName>.java` (public class name = file name) and `lc_<num>_<snake_case_name>.py`. A `_2` / `_v2` / `_TwoArrays`-style suffix marks an alternative solution to the same problem.
+- Naming: `Lc<num>_<PascalCaseName>.java` (public class name = file name) and `lc_<num>_<snake_case_name>.py`. A `_2` / `_v2` / `_TwoArrays`-style suffix marks an alternative solution to the same problem. Tree (and graph / grid) solutions end with the search and the style: `_DFS_Recursive` / `_DFS_Iterative` / `_BFS_Iterative` in Java, `_dfs_recursive` / `_dfs_iterative` / `_bfs_iterative` in Python (e.g. `Lc104_MaximumDepthOfBinaryTree_DFS_Recursive.java`, `lc_104_maximum_depth_of_binary_tree_dfs_recursive.py`).
 - `prompts/` holds the specs for producing solutions. These are the source of truth for style and visualization rules:
   - `prompt_java_extract_img.txt`: creating a Java solution (from a screenshot or pasted code in any language).
   - `prompt_python_extract_img.txt`: creating a Python solution (from a screenshot or pasted code in any language).

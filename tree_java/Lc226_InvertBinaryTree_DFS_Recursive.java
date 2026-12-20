@@ -1,8 +1,8 @@
-// Run: java Lc226_InvertBinaryTree.java
+// Run: java Lc226_InvertBinaryTree_DFS_Recursive.java
 
 import java.util.*;
 
-public class Lc226_InvertBinaryTree {
+public class Lc226_InvertBinaryTree_DFS_Recursive {
 
     // Print-only helper: names a node by its value, or "null" when there is no node,
     // e.g. 4 or null.
