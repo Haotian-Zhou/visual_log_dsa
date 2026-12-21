@@ -8,7 +8,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
 
 2. **Produce a runnable Java solution**
 
-   * If the screenshot is already Java: use the extracted code as the solution. Only add comments, print statements, and the file structure described in step 8. The one change to the code itself: `Stack` and `LinkedList`-based queues become `ArrayDeque` (see the stack / queue mapping below).
+   * If the screenshot is already Java: use the extracted code as the solution. Only add comments, print statements, and the file structure described in step 8. The only changes to the code itself: `Stack` and `LinkedList`-based queues become `ArrayDeque` (see the stack / queue mapping below), and `javafx.util.Pair` becomes a `record` (see "Pairs: always a `record`" below).
    * If the screenshot is in another language: translate it to Java statement by statement, keeping the same algorithm, approach, control flow, and time/space complexity. Map each data structure to its closest Java equivalent.
    * I am preparing for Java coding interviews, so the Java must be idiomatic, interview-quality Java.
    * **Style preference: explicit over compact.** Write step-by-step Java using the basic collection methods (`get`, `put`, `getOrDefault`, `containsKey`, `remove`, `add`, `offer`, `poll`, `peek`, `push`, `pop`) and plain `for` loops. Avoid compact functional shortcuts: no `merge`, `putIfAbsent`, `compute`, `computeIfAbsent`, `computeIfPresent`, `forEach` with a lambda, streams, method references (`Integer::sum`, `Arrays::toString`), `Comparator.comparing...` chains, or `var`. Lambdas are allowed only for comparators, where Java has no simpler option. When a shorter built-in alternative exists, you may name it in a `// Java note:` comment so I learn it (for example `// Java note: same as count.merge(task, 1, Integer::sum)`), but the code itself uses the explicit form. One exception: converting a list of objects to an array uses the one-line `list.toArray(new T[list.size()])` form (see the mappings below).
@@ -78,6 +78,12 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
        String squareKey = (r / 3) + "," + (c / 3);
        ```
        Use a `record` only if a String key cannot do the job, e.g. the code must read the tuple's parts back out of the keys. Never use `int[]` as a HashMap key or HashSet element, because arrays compare by reference.
+     * **Pairs: always a `record`.** When the solution needs a pair of values that is not a map key (e.g. a stack or queue of `(node, depth)`, or `(value, timestamp)` entries), and whenever the original uses `Pair` (`javafx.util.Pair`, which only LeetCode's judge provides, not the standard JDK), use a one-line nested record with named components, e.g. `record Pair(TreeNode node, int depth) {}` or `record Pair(String value, int timestamp) {}`:
+       * Name the components by what they hold, and use primitive types where the value is a number (`int depth`, not `Integer`).
+       * Build it with `new Pair(node, depth + 1)` (no `<>`: a record is not generic) and read it with the accessors (`current.node()`, `current.depth()`).
+       * When the original is Java with `Pair`, this changes its `new Pair<>(...)`, `getKey()` and `getValue()` lines. Keep each changed line in a comment marked `Original code:` directly above, and add one `// Java note:` where the record is declared: `javafx.util.Pair` exists only on LeetCode, and a record is standard Java (16+), with named fields and no boxing.
+       * Put the record with the node classes (step 8). The clean Java copy (step 6) includes it, since the solution now defines it.
+       * Map keys keep the `String` key rule above, and heap entries of numbers keep `int[]`.
      * Never compare two boxed `Integer` / `Long` values with `==`; use `.equals()` or unbox to `int` first. Comparing a boxed value with an `int` (e.g. `map.get(k) == 0`) is fine, because Java unboxes it.
      * Comparing whole collections or arrays (Python `d1 == d2`, `list1 == list2`, `set1 == set2`) → `map1.equals(map2)` / `list1.equals(list2)` / `set1.equals(set2)` for collections, `Arrays.equals(a, b)` for arrays, never `==` (which only checks whether they are the same object). Add a `// Java note:` saying so.
      * Strings built in loops → `StringBuilder`. `ord(c) - ord('a')` → `c - 'a'`.
@@ -203,6 +209,75 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
      ```
      Then use the term only in that meaning in every comment and log line (e.g. never call the minimum itself "the drop"; it is "the value right after the drop").
 
+   * **Highlight the traversal (tree, graph and grid solutions):** when the solution walks a tree or graph (DFS or BFS, recursive or iterative, preorder / inorder / postorder / level order), name the traversal in a highlighted block directly above the classic-algorithm comment (below a coined-terms block, if there is one), framed by a `// ===== TRAVERSAL: <DFS|BFS>, <recursive|iterative>, <ORDER> =====` header line and a closing `// =====...` line. Write the order in capitals: PREORDER, INORDER, POSTORDER, LEVEL ORDER. Keep it short, one label per line:
+     1. `Search:` DFS (follow one path all the way down first) or BFS (one whole level at a time).
+     2. `Style:` recursive (the call stack remembers where to come back to) or iterative (an explicit stack or queue does that job), and what each entry holds (a node, a (node, depth) pair, ...).
+     3. `Order:` where a node's own work happens relative to its children (before them: PREORDER; between left and right: INORDER; after both: POSTORDER; level by level: LEVEL ORDER). If the real visit order differs from the textbook one (e.g. the right child is pushed last, so it is popped first), say so. Add the Test 1 visit order, taken from running the file.
+     4. `Does the order matter here?` Yes or no, and why (e.g. a max over all nodes gives the same answer in any order; an inorder walk of a BST must go left, node, right to see sorted values).
+     5. `Compare:` the traversal of each other solution to the same problem that exists in the repo (e.g. `..._DFS_Recursive is POSTORDER`, `..._BFS_Iterative is LEVEL ORDER`). Leave the line out when there is none.
+     If a DFS does work both before and after its children (e.g. it builds a path, then removes from it), write both, e.g. `PREORDER + POSTORDER`, and say what happens at each point. If no order applies (e.g. a flood fill on a grid that only marks cells), write `<DFS|BFS>, <recursive|iterative>` alone and leave out the `Order:` line.
+     Then mark the visit line in the solution with `// >>> <ORDER> VISIT: <what happens here> <<<` on the line above it (e.g. `// >>> PREORDER VISIT: the node is handled here, before any node below it <<<`). For INORDER and POSTORDER the marker goes where the node's own work is done: between the two child calls, or after both.
+
+     Example (LeetCode 104, iterative DFS):
+     ```java
+     // ========= TRAVERSAL: DFS, iterative, PREORDER (MIRRORED: NODE, RIGHT, LEFT) =========
+     //   Search: Depth-First Search (DFS): follow one path all the way down before
+     //           trying the next one.
+     //   Style:  iterative: an explicit stack of (node, depth) pairs does the job of
+     //           the recursion's call stack.
+     //   Order:  PREORDER: a node is handled (res = max(res, depth)) as soon as it is
+     //           popped, BEFORE any node below it.
+     //           The right child is pushed last, so it is on top and popped first: the
+     //           real visit order is node, right subtree, left subtree (mirrored
+     //           preorder). Test 1 visits 1, 3, 5, 2, 4.
+     //   (the !!! MIRRORED PREORDER sub-block from the next rule goes here)
+     //   Does the order matter here? No: res is a max over all nodes and every node is
+     //           popped exactly once, so any visit order gives the same answer.
+     //   Compare: ..._DFS_Recursive is POSTORDER (a node needs its children's depths
+     //           first); ..._BFS_Iterative is LEVEL ORDER (one whole level per pass).
+     // ==========================================================================
+     ```
+     The classic-algorithm comment below it still names the algorithm, but does not repeat the order explanation.
+
+   * **!!! CRITICAL: say which way an iterative DFS really goes (stack push order) !!!** A stack is LAST IN, FIRST OUT: the child pushed LAST is popped FIRST. Whenever an iterative DFS pushes both children, check the push order and state the REAL visit order; never just write "preorder" (or "inorder", "postorder") when the code visits the mirror of it.
+     1. Put the real order in the TRAVERSAL header in capitals, e.g. `// ===== TRAVERSAL: DFS, iterative, PREORDER (MIRRORED: NODE, RIGHT, LEFT) =====`.
+     2. Inside the TRAVERSAL block, add a sub-block whose first lines start and end with `!!!` and name the order in CAPITAL LETTERS, then show:
+        - the two push lines with `PUSHED FIRST -> SITS UNDER` / `PUSHED LAST -> ON TOP -> POPPED NEXT` comments,
+        - the Test 1 tree drawing, with THIS CODE's visit order next to the USUAL order (both taken from running the code: run the swapped version too),
+        - the USUAL ORDER ALTERNATIVE: the same two lines swapped, written out as code,
+        - the RULE: push the child you want visited FIRST, LAST,
+        - for a mirrored preorder, the side note that node, right, left read backwards is left, right, node = POSTORDER (one common iterative postorder does the mirrored preorder, then reverses the result).
+        Close the sub-block with `// !!! =====...===== !!!`.
+     3. At the push lines in the solution, add `// !!!` comment lines in capitals naming the order (e.g. `LEFT is pushed FIRST, RIGHT is pushed LAST, so RIGHT is ON TOP and popped FIRST: NODE -> RIGHT -> LEFT`) and how to get the usual order (swap the two pushes), plus whether the order changes this problem's answer.
+     4. Keep the code as it is (never swap the pushes yourself): this is a comment rule, not a fix.
+     5. If the code already pushes right first, then left (so left is popped first: the usual preorder), still add one `// !!!` line at the pushes saying why: `RIGHT is pushed FIRST so LEFT is ON TOP and popped FIRST: NODE -> LEFT -> RIGHT (usual preorder)`.
+     The same check applies to a queue (BFS): the child added first is taken out first, so say whether each level is read left to right or right to left.
+
+     Example sub-block (LeetCode 104, iterative DFS, inside the TRAVERSAL block):
+     ```java
+     //   !!! MIRRORED PREORDER: NODE -> RIGHT SUBTREE -> LEFT SUBTREE !!!
+     //   !!! NOT THE USUAL PREORDER (NODE -> LEFT -> RIGHT)            !!!
+     //   A stack is LAST IN, FIRST OUT:
+     //       stack.push(new Pair(node.left,  depth + 1));   // pushed FIRST -> sits UNDER
+     //       stack.push(new Pair(node.right, depth + 1));   // pushed LAST  -> ON TOP -> popped NEXT
+     //   So the right child is popped first, and its whole subtree is finished (its children
+     //   go on top) before the left child, still waiting underneath, is popped.
+     //   Test 1 [1,2,3,4,null,null,5]:      1
+     //                                    /   \
+     //                                   2     3
+     //                                  /       \
+     //                                 4         5
+     //       THIS CODE (mirrored preorder): 1, 3, 5, 2, 4
+     //       USUAL PREORDER:                1, 2, 4, 3, 5
+     //   USUAL PREORDER ALTERNATIVE: swap the two pushes, so the LEFT child is on top:
+     //       stack.push(new Pair(node.right, depth + 1));   // pushed FIRST -> sits UNDER
+     //       stack.push(new Pair(node.left,  depth + 1));   // pushed LAST  -> ON TOP -> popped NEXT
+     //   RULE: push the child you want visited FIRST, LAST.
+     //   Side note: node, right, left read backwards is left, right, node = POSTORDER. One
+     //   common iterative postorder does this mirrored preorder, then reverses the result.
+     //   !!! ======================================================================== !!!
+     ```
+
 4. **Keep the original algorithm unchanged**
 
    * Do NOT change the algorithm, approach, control flow, or complexity.
@@ -231,6 +306,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
      2. a plain-English explanation, indented two spaces, e.g. `"  picked the task with the most copies left (3) -> ran 1 copy -> 2 copies left"`
      3. the updated structure (`printHeap(...)`, `printQueue(...)`, or the map/set/array), or, for a pointer move, the moved pointer as before -> after next to the other pointer's current value, e.g. `"  l: 3 -> 4, r = 6"`
    * **Values that decide a branch:** when a line computes the value the next `if` tests (a sum, `mid`, a window length), echo the line as code and then show the arithmetic with the actual values, e.g. `int threeSum = a + nums[l] + nums[r]` followed by `"  -2 + 0 + 2 = 0"`.
+   * **Running best (`Math.max` / `Math.min` updates):** for a line such as `res = Math.max(res, left + right);`, put the actual values on the code echo line itself: the call with the old value and the new candidate filled in, then the result, e.g. `"res = Math.max(res, left + right) = Math.max(4, 3) = 4"`. The old value is gone after the update, so save it first in a print-only variable (`int resBefore = res;`, step 5's before -> after rule). Below it, the indented lines say what the candidate means (e.g. `"  left + right = 3 + 0 = 3: the longest path with top node 1 has 3 edge(s)"`) and, through a print-only `if` / `else if` / `else`, whether `res` grew (`"  res: 1 -> 4 (...)"`), tied (`"  res stays 3 (as long as ..., not longer)"`) or stayed because the candidate was smaller (`"  res stays 4 (shorter than ...)"`).
    * **Branch echo:** when entering an important `if` or `else`, first print the condition that holds, written as code with no indent, e.g. `"cnt != 0"` in the `if` and `"cnt == 0"` in the `else`.
    * **Print-only `else` branches:** for each important `if` without an `else`, add an `else` that only prints why the condition is false. If it can be false for more than one reason (e.g. `!q.isEmpty() && q.peek()[1] == time`), use a nested print-only `if` / `else` that explains each case separately, e.g. `"  cooldown queue is empty -> nothing to bring back"` vs `"  front of queue [2, 3] is still cooling down -> cooldown ends at time 3 (2 more unit(s))"`. These branches contain only prints and comments, never solution logic. When the value was already taken out earlier in the pass (e.g. a `null` popped at the top of the loop), say so instead of implying another pop, e.g. `"  this missing child was already popped above: nothing to add or push"`.
    * **Compound conditions: show each part with its values.** When a branch is entered because of a condition with more than one part, whether written out (`a && b`, `a || b`) or implied (an `else` reached only because every earlier `if` / `else if` check was false), print the whole condition as code (the branch echo), then one indented line per part with the actual values and what that part means, e.g. after `"newInterval[1] >= intervals[i][0] && newInterval[0] <= intervals[i][1]"`:
@@ -375,6 +451,15 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
        `"\n=== Entering invertTree(root = null) === root == null -> return null"`
        `"  invertTree(null) returns null (empty subtree: nothing to invert)"`
        These two lines replace the separate branch echo, return echo and starting-state print (no drawing of an empty tree). Since the header now depends on the branch, print it inside the base-case branch, and print the full header and starting state of every other call inside the print-only `else` of the base-case check. A call that does more than return at once (e.g. a leaf that still swaps its null children) keeps the full format.
+     * **!!! A check that relies on an earlier check !!!** When an `if` is only correct because an `if` above it already returned (e.g. in LeetCode 572, `if (root == null) return false;` comes after `if (subRoot == null) return true;`), say so in a `// !!!` comment above it. Name what the earlier `if` guarantees, what follows from it, and why the order of the two `if`s matters:
+       ```java
+       // !!! subRoot is NOT EMPTY here: the if above already returned when subRoot == null. !!!
+       // So an empty root has no room for subRoot's nodes: subRoot cannot be found here.
+       // (This is why the order of the two ifs matters: with both empty, the first if
+       // returns true, since an empty tree is a subtree of an empty tree.)
+       if (root == null) {
+       ```
+       Name the guarantee in the log line too, e.g. `"\n=== Entering isSubtree(root = null, subRoot = 4) === subRoot != null (the if above checked it), root == null -> return false"`.
 
    Useful visualization output may include things such as:
 
@@ -977,7 +1062,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
    * The same code as `Solution`, line for line, with every comment, print statement, and print-only line removed: print-only variables, print-only `else` branches, loop-exit prints, and `indexedView` calls all go. A named inline object that exists only so it can be printed goes back to its original one-line form (e.g. `q.offer(new int[]{cnt, time + n});`).
    * Nothing else changes: same names, same structure, same explicit style, and original-code quirks stay as they are. It is the code I would submit on LeetCode.
    * It holds `class Solution` (not `static`) and any helper methods or classes the solution itself defines (e.g. a helper method from a nested function, a Trie node class). For design problems it holds the design class (e.g. `class LRUCache`). Leave out print helpers, test code, and LeetCode-provided classes (`ListNode`, `TreeNode`).
-   * Blank lines between steps are fine. No other comments.
+   * Blank lines between steps are fine. The only other comments: one short line directly above each helper method (from a nested function, a recursive helper such as `dfs`, ...) saying concisely what it returns or does, e.g. `// returns height of the subtree at root (in nodes); updates res`, since a bare name like `dfs` says nothing. The LeetCode method itself gets no comment.
    * Format:
      /*
      // Java Solution
@@ -998,7 +1083,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
      class Solution:
          # exact same logic in Python
      */
-   * Keep it completely clean plain-text code with NO additional comments, imports, or test cases.
+   * Keep it completely clean plain-text code with NO additional comments, imports, or test cases, except the same one-line helper comment as the clean Java copy, directly above each nested function or helper method, e.g. `# returns height of the subtree at root (in nodes); updates res` (also when the Python is the extracted original).
    * Include only `# Python Solution` as the single comment line at the top of the Python code.
 
 7. **Generate ready-to-run test cases**
@@ -1144,6 +1229,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
    * translate to Java using the closest equivalent data structures and the explicit style rules in step 2
    * split a chained assignment into one statement per assignment, keeping the original line in a comment (step 2)
    * replace `Stack` or a `LinkedList`-based queue with `ArrayDeque`, keeping the original line in a comment (step 2)
+   * replace `javafx.util.Pair` with a `record`, keeping each changed line in a comment (step 2)
    * improve formatting/indentation
    * add beginner-friendly comments, `// Java note:` comments, `// Python:` comments, and `// Original-code quirk:` comments
    * add useful `System.out.println()` statements for visualization, following the log format in step 5
@@ -1158,6 +1244,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
    * optimize
    * refactor the algorithm
    * replace the approach
+   * swap the push order of an iterative DFS to get the usual preorder / inorder / postorder: keep the original order, and state the REAL order with `!!!` comments and the swapped alternative as code (step 3)
    * "fix" an original quirk into the usual interview form (explain it and show the usual form in a comment instead, as in step 3)
    * change data structures beyond mapping them to their Java equivalents
    * change time/space complexity

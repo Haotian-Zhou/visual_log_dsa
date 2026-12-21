@@ -31,7 +31,7 @@ Given my own wrong attempt at a LeetCode problem (pasted code or a screenshot, i
 4. **File location and name**
 
    * Folder: `<topic>_java/my_wrong_attempts/`, where `<topic>` is the pattern the problem belongs to (the pattern my attempt was going for), e.g. LeetCode 3 → `sliding_window_java/my_wrong_attempts/`. If the problem's correct solution already exists in the repo, use that solution's topic folder. If I name a folder that does not match the pattern (e.g. `two_pointers_java` for a sliding-window problem), point out the mismatch and ask before creating it. Create the `my_wrong_attempts/` folder if it does not exist.
-   * File name: `Lc<num>_<ProblemNameInPascalCase>_WrongAttempt<n>.java`, numbered from 1: my first wrong attempt at a problem is `_WrongAttempt1`, the next `_WrongAttempt2`, and so on. Before naming the file, list `my_wrong_attempts/` and use the next free number for that problem.
+   * File name: `Lc<num>_<ProblemNameInPascalCase>_WrongAttempt<n>.java`, numbered from 1: my first wrong attempt at a problem is `_WrongAttempt1`, the next `_WrongAttempt2`, and so on. Before naming the file, list `my_wrong_attempts/` and use the next free number for that problem. For tree (and graph / grid) problems, add the search and the style the attempt was going for before `_WrongAttempt<n>`, as in step 9 of `prompts/prompt_java_extract_img.txt`, e.g. `Lc104_MaximumDepthOfBinaryTree_BFS_Iterative_WrongAttempt1.java`; number the attempts per problem and approach.
    * The public class name equals the file name. The first line is `// Run: java <FileName>.java`.
    * Everything else about the file structure follows step 8 of `prompts/prompt_java_extract_img.txt` (one top-level class, nested `Solution`, self-contained, standard-library imports only).
 
@@ -69,6 +69,7 @@ Given my own wrong attempt at a LeetCode problem (pasted code or a screenshot, i
    ```
 
    * Put a `// BUG:` comment directly above the line that causes the failure, saying what it does and pointing to THE FIX.
+   * **When the bug comes from a way Java differs from Python** (e.g. `for (int i = 0; i < q.size(); i++)` checks `q.size()` again before every pass, while Python's `for i in range(len(q))` reads `len(q)` once), add a highlighted block to the header comment right after THE BUG, framed by `// ========== !!! <Java form> is NOT Python's <Python form> !!! ==========` and a closing `// =====...` line. In it: what each language does (with the moment the value is read), which one is the correct form here, the Java that matches the Python (e.g. `int size = q.size();` then `for (int i = 0; i < size; i++)`), and the Python that matches the buggy Java (e.g. a `while i < len(q):` loop), and a one-line warning that this is an easy trap when translating from Python. Also add a short `!!! ... !!!` line to the `// BUG:` comment and one line to THE FIX that link back to it.
    * Original-code quirks that are not the bug (e.g. starting with the first element already in the window) still get an `// Original-code quirk:` comment as in step 3 of `prompts/prompt_java_extract_img.txt`, saying the quirk is fine, so the reader can tell quirks from the bug.
 
 6. **Visualization: show the bug happening**
@@ -91,7 +92,7 @@ Given my own wrong attempt at a LeetCode problem (pasted code or a screenshot, i
    Right above `main`, add both comment blocks from step 6 of `prompts/prompt_java_extract_img.txt`, in the same order:
 
    * **Clean Java copy** (`/* // Java Solution ... */`): my attempt exactly as I wrote it, **bug included**, with no comments or prints, so I can see my whole attempt at a glance. No `// BUG:` comments and no fix in it; the fix stays in the header comment only. Check that it returns the same results as the traced `Solution`, wrong answers included.
-   * **Python block** (`/* # Python Solution ... */`): my attempt (or its faithful Python translation). It must behave exactly like the Java, bug included: map calls whose behaviour differs (e.g. Java `set.remove` on a missing value does nothing → Python `discard`, not `remove`; Java `arr1.equals(arr2)` on arrays compares references → Python `a is b`, not `a == b`, which would compare contents and hide the bug).
+   * **Python block** (`/* # Python Solution ... */`): my attempt (or its faithful Python translation). It must behave exactly like the Java, bug included: map calls whose behaviour differs (e.g. Java `set.remove` on a missing value does nothing → Python `discard`, not `remove`; Java `arr1.equals(arr2)` on arrays compares references → Python `a is b`, not `a == b`, which would compare contents and hide the bug). The same goes for loops: Java's `for (int i = 0; i < q.size(); i++)` re-checks the size every pass, so it becomes `i = 0` / `while i < len(q): ... i += 1`, never `for i in range(len(q))`, which reads the length once and would quietly fix the bug.
 
 8. **Test cases**
 

@@ -101,6 +101,75 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
      ```
      Then use the term only in that meaning in every comment and log line (e.g. never call the minimum itself "the drop"; it is "the value right after the drop").
 
+   * **Highlight the traversal (tree, graph and grid solutions):** when the solution walks a tree or graph (DFS or BFS, recursive or iterative, preorder / inorder / postorder / level order), name the traversal in a highlighted block directly above the classic-algorithm comment (below a coined-terms block, if there is one), framed by a `# ===== TRAVERSAL: <DFS|BFS>, <recursive|iterative>, <ORDER> =====` header line and a closing `# =====...` line. Write the order in capitals: PREORDER, INORDER, POSTORDER, LEVEL ORDER. Keep it short, one label per line:
+     1. `Search:` DFS (follow one path all the way down first) or BFS (one whole level at a time).
+     2. `Style:` recursive (the call stack remembers where to come back to) or iterative (an explicit stack or queue does that job), and what each entry holds (a node, a (node, depth) pair, ...).
+     3. `Order:` where a node's own work happens relative to its children (before them: PREORDER; between left and right: INORDER; after both: POSTORDER; level by level: LEVEL ORDER). If the real visit order differs from the textbook one (e.g. the right child is pushed last, so it is popped first), say so. Add the Test 1 visit order, taken from running the file.
+     4. `Does the order matter here?` Yes or no, and why (e.g. a max over all nodes gives the same answer in any order; an inorder walk of a BST must go left, node, right to see sorted values).
+     5. `Compare:` the traversal of each other solution to the same problem that exists in the repo (e.g. `..._dfs_recursive is POSTORDER`, `..._bfs_iterative is LEVEL ORDER`). Leave the line out when there is none.
+     If a DFS does work both before and after its children (e.g. it builds a path, then removes from it), write both, e.g. `PREORDER + POSTORDER`, and say what happens at each point. If no order applies (e.g. a flood fill on a grid that only marks cells), write `<DFS|BFS>, <recursive|iterative>` alone and leave out the `Order:` line.
+     Then mark the visit line in the solution with `# >>> <ORDER> VISIT: <what happens here> <<<` on the line above it (e.g. `# >>> PREORDER VISIT: the node is handled here, before any node below it <<<`). For INORDER and POSTORDER the marker goes where the node's own work is done: between the two child calls, or after both.
+
+     Example (LeetCode 104, iterative DFS):
+     ```python
+     # ========= TRAVERSAL: DFS, iterative, PREORDER (MIRRORED: NODE, RIGHT, LEFT) =========
+     #   Search: Depth-First Search (DFS): follow one path all the way down before
+     #           trying the next one.
+     #   Style:  iterative: an explicit stack of (node, depth) pairs does the job of
+     #           the recursion's call stack.
+     #   Order:  PREORDER: a node is handled (res = max(res, depth)) as soon as it is
+     #           popped, BEFORE any node below it.
+     #           The right child is pushed last, so it is on top and popped first: the
+     #           real visit order is node, right subtree, left subtree (mirrored
+     #           preorder). Test 1 visits 1, 3, 5, 2, 4.
+     #   (the !!! MIRRORED PREORDER sub-block from the next rule goes here)
+     #   Does the order matter here? No: res is a max over all nodes and every node is
+     #           popped exactly once, so any visit order gives the same answer.
+     #   Compare: ..._dfs_recursive is POSTORDER (a node needs its children's depths
+     #           first); ..._bfs_iterative is LEVEL ORDER (one whole level per pass).
+     # ==========================================================================
+     ```
+     The classic-algorithm comment below it still names the algorithm, but does not repeat the order explanation.
+
+   * **!!! CRITICAL: say which way an iterative DFS really goes (stack push order) !!!** A stack is LAST IN, FIRST OUT: the child pushed LAST is popped FIRST. Whenever an iterative DFS pushes both children, check the push order and state the REAL visit order; never just write "preorder" (or "inorder", "postorder") when the code visits the mirror of it.
+     1. Put the real order in the TRAVERSAL header in capitals, e.g. `# ===== TRAVERSAL: DFS, iterative, PREORDER (MIRRORED: NODE, RIGHT, LEFT) =====`.
+     2. Inside the TRAVERSAL block, add a sub-block whose first lines start and end with `!!!` and name the order in CAPITAL LETTERS, then show:
+        - the two push lines with `PUSHED FIRST -> SITS UNDER` / `PUSHED LAST -> ON TOP -> POPPED NEXT` comments,
+        - the Test 1 tree drawing, with THIS CODE's visit order next to the USUAL order (both taken from running the code: run the swapped version too),
+        - the USUAL ORDER ALTERNATIVE: the same two lines swapped, written out as code,
+        - the RULE: push the child you want visited FIRST, LAST,
+        - for a mirrored preorder, the side note that node, right, left read backwards is left, right, node = POSTORDER (one common iterative postorder does the mirrored preorder, then reverses the result).
+        Close the sub-block with `# !!! =====...===== !!!`.
+     3. At the push lines in the solution, add `# !!!` comment lines in capitals naming the order (e.g. `LEFT is pushed FIRST, RIGHT is pushed LAST, so RIGHT is ON TOP and popped FIRST: NODE -> RIGHT -> LEFT`) and how to get the usual order (swap the two pushes), plus whether the order changes this problem's answer.
+     4. Keep the code as it is (never swap the pushes yourself): this is a comment rule, not a fix.
+     5. If the code already pushes right first, then left (so left is popped first: the usual preorder), still add one `# !!!` line at the pushes saying why: `RIGHT is pushed FIRST so LEFT is ON TOP and popped FIRST: NODE -> LEFT -> RIGHT (usual preorder)`.
+     The same check applies to a queue (BFS): the child added first is taken out first, so say whether each level is read left to right or right to left.
+
+     Example sub-block (LeetCode 104, iterative DFS, inside the TRAVERSAL block):
+     ```python
+     #   !!! MIRRORED PREORDER: NODE -> RIGHT SUBTREE -> LEFT SUBTREE !!!
+     #   !!! NOT THE USUAL PREORDER (NODE -> LEFT -> RIGHT)            !!!
+     #   A stack is LAST IN, FIRST OUT:
+     #       stack.append((node.left,  depth + 1))   # pushed FIRST -> sits UNDER
+     #       stack.append((node.right, depth + 1))   # pushed LAST  -> ON TOP -> popped NEXT
+     #   So the right child is popped first, and its whole subtree is finished (its children
+     #   go on top) before the left child, still waiting underneath, is popped.
+     #   Test 1 [1,2,3,4,null,null,5]:      1
+     #                                    /   \
+     #                                   2     3
+     #                                  /       \
+     #                                 4         5
+     #       THIS CODE (mirrored preorder): 1, 3, 5, 2, 4
+     #       USUAL PREORDER:                1, 2, 4, 3, 5
+     #   USUAL PREORDER ALTERNATIVE: swap the two pushes, so the LEFT child is on top:
+     #       stack.append((node.right, depth + 1))   # pushed FIRST -> sits UNDER
+     #       stack.append((node.left,  depth + 1))   # pushed LAST  -> ON TOP -> popped NEXT
+     #   RULE: push the child you want visited FIRST, LAST.
+     #   Side note: node, right, left read backwards is left, right, node = POSTORDER. One
+     #   common iterative postorder does this mirrored preorder, then reverses the result.
+     #   !!! ======================================================================== !!!
+     ```
+
 4. **Keep the original algorithm unchanged**
 
    * Do NOT change the algorithm, approach, data structures (beyond mapping them to their Python equivalents), control flow, or complexity.
@@ -124,6 +193,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
      2. a plain-English explanation, indented two spaces, e.g. `"  added 'B' (index 1) to the window -> its count: 0 -> 1"`
      3. the updated structure, or, for a pointer move, the moved pointer as before -> after next to the other pointer's current value, e.g. `"  l: 3 -> 4, r = 6"`
    * **Values that decide a branch:** when a line computes the value the next `if` tests (a sum, `mid`, a window length), echo the line as code and then show the arithmetic with the actual values, e.g. `three_sum = a + nums[l] + nums[r]` followed by `"  -2 + 0 + 2 = 0"`.
+   * **Running best (`max` / `min` updates):** for a line such as `res = max(res, left + right)`, put the actual values on the code echo line itself: the call with the old value and the new candidate filled in, then the result, e.g. `"res = max(res, left + right) = max(4, 3) = 4"`. The old value is gone after the update, so save it first in a print-only variable (`res_before = res`, step 5's before -> after rule). Below it, the indented lines say what the candidate means (e.g. `"  left + right = 3 + 0 = 3: the longest path with top node 1 has 3 edge(s)"`) and, through a print-only `if` / `elif` / `else`, whether `res` grew (`"  res: 1 -> 4 (...)"`), tied (`"  res stays 3 (as long as ..., not longer)"`) or stayed because the candidate was smaller (`"  res stays 4 (shorter than ...)"`).
    * **Branch echo:** when entering an important `if`, `elif`, or `else`, first print the condition that holds, written as code with no indent, e.g. `"count1 == count2"` in the `if` and `"count1 != count2"` in the `else`.
    * **Print-only `else` branches:** for each important `if` without an `else`, add an `else` that only prints why the condition is false. If it can be false for more than one reason (e.g. `q and q[0][1] == time`), use a nested print-only `if` / `else` that explains each case separately. These branches contain only prints and comments, never solution logic. When the value was already taken out earlier in the pass (e.g. a `null` popped at the top of the loop), say so instead of implying another pop, e.g. `"  this missing child was already popped above: nothing to add or push"`.
    * **Compound conditions: show each part with its values.** When a branch is entered because of a condition with more than one part, whether written out (`a and b`, `a or b`) or implied (an `else` reached only because every earlier `if` / `elif` check was false), print the whole condition as code (the branch echo), then one indented line per part with the actual values and what that part means, e.g. after `"newInterval[1] >= intervals[i][0] and newInterval[0] <= intervals[i][1]"`:
@@ -208,6 +278,15 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
        `"\n=== Entering invertTree(root = None) === not root -> return None"`
        `"  invertTree(None) returns None (empty subtree: nothing to invert)"`
        These two lines replace the separate branch echo, return echo and starting-state print (no drawing of an empty tree). Since the header now depends on the branch, print it inside the base-case branch, and print the full header and starting state of every other call inside the print-only `else` of the base-case check. A call that does more than return at once (e.g. a leaf that still swaps its None children) keeps the full format.
+     * **!!! A check that relies on an earlier check !!!** When an `if` is only correct because an `if` above it already returned (e.g. in LeetCode 572, `if not root: return False` comes after `if not subRoot: return True`), say so in a `# !!!` comment above it. Name what the earlier `if` guarantees, what follows from it, and why the order of the two `if`s matters:
+       ```python
+       # !!! subRoot is NOT EMPTY here: the if above already returned when subRoot is None. !!!
+       # So an empty root has no room for subRoot's nodes: subRoot cannot be found here.
+       # (This is why the order of the two ifs matters: with both empty, the first if
+       # returns True, since an empty tree is a subtree of an empty tree.)
+       if not root:
+       ```
+       Name the guarantee in the log line too, e.g. `"\n=== Entering isSubtree(root = None, subRoot = 4) === subRoot is not None (the if above checked it), not root -> return False"`.
    * **Trees:** when the solution walks or changes a binary tree, use the tree helpers at the end of this prompt, and:
      * In the comments and the log, a node is named by its value (`node 4`). Say so once at the top of `class Solution`, and use distinct values in every test, so each name means exactly one node.
      * **Draw the subtree, not the whole tree.** A recursive call sees only its own subtree, so draw the subtree at the call's own node, with a label that names it, e.g. `print_tree(f"subtree at root = {root.val} after the swap:", root)`. Never draw the whole tree from inside a call: that would need a print-only reference to the original root, kept outside the call. The whole tree is still drawn twice: when the first call starts and just before it returns.
@@ -250,7 +329,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
    * The same code as `Solution`, line for line, with every comment, `print()` call, and print-only line removed: print-only variables, print-only `else` branches, loop-exit prints, and `indexed_view` calls all go. A value stored in a variable only so it can be printed goes back to its original inline form.
    * Nothing else changes: same names, same structure, and original-code quirks stay as they are. It is the code I would submit on LeetCode.
    * It holds `class Solution:` and anything the solution itself defines (nested functions stay nested, a Trie node class, ...). For design problems it holds the design class (e.g. `class LRUCache:`). Leave out print helpers, test code, imports, and LeetCode-provided classes (`ListNode`, `TreeNode`).
-   * Blank lines between steps are fine. No other comments.
+   * Blank lines between steps are fine. The only other comments: one short line directly above each helper function (a nested function, a recursive helper such as `dfs`, ...) saying concisely what it returns or does, e.g. `# returns height of the subtree at root (in nodes); updates res`, since a bare name like `dfs` says nothing. The LeetCode method itself gets no comment.
    * Format:
      """
      # Python Solution
@@ -279,7 +358,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
          // exact same logic translated to Java
      }
      """
-   * Keep it completely clean plain text code with NO additional comments or test cases.
+   * Keep it completely clean plain text code with NO additional comments or test cases, except the same one-line helper comment as the clean Python copy, directly above each helper method, e.g. `// returns height of the subtree at root (in nodes); updates res` (also when the Java is the extracted original).
    * Include only `// Java Solution` as the single comment line at the top of the Java code.
 
 7. **Generate ready-to-run test cases**
@@ -414,6 +493,7 @@ if __name__ == "__main__":
    * optimize
    * refactor the algorithm
    * replace the approach
+   * swap the push order of an iterative DFS to get the usual preorder / inorder / postorder: keep the original order, and state the REAL order with `!!!` comments and the swapped alternative as code (step 3)
    * "fix" an original quirk into the usual interview form (explain it and show the usual form in a comment instead, as in step 3)
    * change data structures beyond mapping them to their Python equivalents
    * change time/space complexity
