@@ -5,6 +5,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
    * Extract the code exactly as shown in the image.
    * Fix only obvious OCR mistakes, such as missing characters, indentation, or syntax errors caused by OCR.
    * Do not rewrite, refactor, optimize, or change the algorithm.
+   * **No solution given (I ask you to solve a new problem yourself):** write the usual interview solution, then follow every step below as if it were the extracted code. When it needs a stack or queue whose entries carry extra state (a visited flag, a depth, an index), keep each node and its state together as a tuple in one list (e.g. `stack.append((node, False))`), never in two lists pushed and popped in step.
 
 2. **Produce a runnable Python solution**
 
@@ -13,6 +14,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
      * `HashMap` → `dict`, `map.getOrDefault(k, d)` → `d.get(k, default)`, `map.containsKey(k)` → `k in d`. `HashSet` → `set`.
      * `int[26]` / `new int[n]` → `[0] * 26` / `[0] * n`. `Arrays.equals(a, b)` → `a == b` (Python compares lists element by element).
      * `ArrayDeque` used as a stack → a `list` with `append` / `pop`. Used as a queue or at both ends → `collections.deque`.
+   * **Two stacks (or queues) kept in step → mention one list of tuples.** When the original keeps two stacks or queues that are always pushed and popped together (e.g. LeetCode 145: `stack` of nodes and `visit` of flags), keep them (never change the algorithm), and add a `# Python note:` at their declarations showing the one-stack form as code: `stack = [(root, False)]`, `node, visited = stack.pop()`. Each node travels with its own flag, so the two can never get out of step. (The Java equivalent is one `Deque<Pair>` with `record Pair(TreeNode node, boolean visited) {}`.) If a file in the repo already solves the problem that way, name it.
      * `PriorityQueue` → `heapq`. A max-heap (`Collections.reverseOrder()` or a reversed comparator) → push negated values, with a comment noting that `heapq` is a min-heap only.
      * `c - 'a'` on a char → `ord(c) - ord('a')`.
      * Java `/` and `%` truncate toward zero, while Python `//` and `%` round toward negative infinity. When operands can be negative, use `int(a / b)` instead of `a // b`, and `a - b * int(a / b)` instead of `a % b`, to keep the original behaviour.
@@ -200,7 +202,29 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
      `"  newInterval[1] = 9 >= intervals[0][0] = 4 (newInterval does not end before intervals[0] starts)"`
      `"  newInterval[0] = 2 <= intervals[0][1] = 8 (newInterval does not start after intervals[0] ends)"`
      For an implied condition, add a comment above the `else` that works it out: each earlier check negated (`not (newInterval[1] < intervals[i][0])  ->  newInterval[1] >= intervals[i][0]`), what each part means, and what the parts mean together (e.g. "each interval starts before or exactly when the other ends: they overlap").
-     * **A plain `else` after a compound `if` is an implied condition too.** Work out the negation in the comment above the `else` (`not (a or b)  ->  not a and not b`, `not (a and b)  ->  not a or not b`), and print the negated condition as code as the branch echo, e.g. `"stack and time_to_target <= stack[-1]"`, followed by one line per part. When the negation is an `or` (the `else` can be reached in more than one way), use a nested print-only `if` / `else` that echoes only the way that holds, e.g. `"len(stack) < 2"` in one case and `"len(stack) >= 2 and stack[-1] > stack[-2]"` in the other.
+     * **!!! Keep conditions intuitive: start with `NOT (...)`, never expand it into `or` !!!** This holds for code comments and for the log. When a branch or line is reached because a compound check was false (a plain `else` after a compound `if`, an `elif`, the code after a loop), write the original check exactly as the code has it, with a capital `NOT` in front (capitals, so it stands out from the code). Then say in plain words what that means, and name the value that made it false. I can read "NOT (both bigger)" at once; I get lost when I have to undo the logic in my head.
+       - **Intuitive (use these):** the check as the code writes it (`p.val > cur.val and q.val > cur.val`); `NOT (...)` around that same check; one single comparison flipped (`l < r` -> `l >= r`); `NOT (a or b)` written as `not a and not b` when it reads as "neither a nor b" (`not cur and not stack`).
+       - **Not intuitive (never write these):** `NOT (a and b)` expanded into `not a or not b`; several expanded checks joined together (`(p.val <= cur.val or q.val <= cur.val) and (p.val >= cur.val or q.val >= cur.val)`); a false comparison printed as if it held and then taken back (`"p.val = 2 >= cur.val = 6 is false, but ..."`); "not checked" lines about parts of an expanded condition that is not in the code.
+       - **Test:** read the line out loud. If it is not one plain sentence ("p and q are not both bigger than 6"), rewrite it.
+       - When several checks were false, give each its own `NOT (...)` line and reason, in code order, then one line with what they mean together, then the exact situation (see "One branch, several situations" below).
+
+       Example (LeetCode 235, the `else` after "both bigger" and "both smaller"):
+       ```python
+       # Both checks above were false:
+       #   NOT (p.val > cur.val and q.val > cur.val)  ->  not both on cur's right side
+       #   NOT (p.val < cur.val and q.val < cur.val)  ->  not both on cur's left side
+       # Together: p and q are NOT both on the same side of cur.
+       ```
+       and its log:
+       ```
+       NOT (p.val > cur.val and q.val > cur.val)
+         not both bigger than 6: p.val = 2 is not
+       NOT (p.val < cur.val and q.val < cur.val)
+         not both smaller than 6: q.val = 8 is not
+       so p and q are NOT both on the same side of node 6
+         p.val = 2 < cur.val = 6 < q.val = 8: p is on cur's left side, q on its right
+       ```
+       Choose the value to name with a print-only `if` / `else` on the first part, since `and` stops at the first false part: if the first part is false, name it; otherwise name the second.
      * **Parts that short-circuit skips: say "not checked", never print their value.** `and` and `or` stop at the first part that decides the result, so a later part may never run. Reading it in a print anyway can crash (`stack[-1]` on an empty list raises `IndexError`) or show a value the code never computed. Use a print-only `if` / `else` on the first part to choose the lines, e.g. after `"not stack or time_to_target > stack[-1]"`:
        `"  not stack is True (no fleet ahead of this car)"`
        `"  time_to_target > stack[-1] is not checked: or stops at the first true part"`
@@ -209,7 +233,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
      * In the comment above the branch, list every situation with a small example and its result (for intervals, a small timeline drawing with a time ruler works well), and explain why the branch's one piece of solution code is right for all of them (e.g. the smaller start and the larger end always give the smallest interval that holds both).
      * Make the tests reach every situation (step 7). Test 1's comment says which ones it does not reach, why (e.g. some can only happen on the first merge, others only on the last), and which test reaches each.
    * **`continue`, `break`, early `return`:** nothing after these statements runs, so print the statement as code (e.g. `print("break")`, `print("return True")`) just before it, together with anything the rest of the iteration would have printed.
-   * **Why a loop ended:** after each important loop, add print-only code that prints why it ended. For a `while` loop, print the condition that ended it (the opposite of the loop condition) as code, then an explanation, e.g. `"l >= r"` and `"  pointers met -> no pairs left for a = -2"`. If the loop condition has more than one part, use a print-only `if` / `else` that explains each way the loop can end. For a `for` loop, say that it ran out of values, e.g. `"r reached len(s)"`. If a loop can also end with `break`, use a print-only flag (see print-only variables) so the "ran out of values" message only prints when there was no `break`.
+   * **Why a loop ended:** after each important loop, add print-only code that prints why it ended. For a `while` loop, print the condition that ended it (the opposite of the loop condition) as code, then an explanation, e.g. `"l >= r"` and `"  pointers met -> no pairs left for a = -2"`. If the loop condition has more than one part, use a print-only `if` / `else` that explains each way the loop can end; for an `and` condition, echo `NOT (...)` around it and then the part that failed, never the version expanded into `or` (see "Keep conditions intuitive" above). For a `for` loop, say that it ran out of values, e.g. `"r reached len(s)"`. If a loop can also end with `break`, use a print-only flag (see print-only variables) so the "ran out of values" message only prints when there was no `break`.
    * **Every loop prints inside the loop, including setup loops.** A loop that builds the starting state before the main loop (counting the letters of `s1`, filling a dict, building prefix sums, ...) follows the same format as the main loop: a `===` heading line before it saying what it builds, a `---` header for each pass, a code echo for each change, and a "why the loop ended" line after it, followed by the resulting state. Never replace a loop's trace with one summary print after the loop, e.g. `"s1_count[ord(s1[i]) - ord('a')] += 1, s2_count[ord(s2[i]) - ord('a')] += 1  (for i in 0..n1-1)"`.
      * When the loop fills a list created at full size (e.g. `res = [0] * n`), say in the `===` heading that the slots not filled yet show default values, e.g. `"=== building res (slots not filled yet show 0) ==="`.
      * A loop over a fixed range that always runs many passes doing the same small thing (e.g. 26 passes, one per letter) may print one compact line per pass instead of the three-line code echo. The line holds the header, the condition as code, the values with their names, and the change, e.g. `"--- i = 2 --- s1_count[i] == s2_count[i]: s1_count['c'] = 0 (in s1) == s2_count['c'] = 0 (in window) -> matches += 1 -> matches: 0 -> 1"`.
@@ -451,7 +475,7 @@ if __name__ == "__main__":
    `lc_102_binary_tree_level_order_traversal_bfs_iterative.py`
    `lc_102_binary_tree_level_order_traversal_dfs_recursive.py` (a DFS that collects values level by level is still DFS)
 
-   `_bfs_recursive` is rare, but follows the same pattern. The suffix is lowercase like the rest of the name, and goes last, after any other suffix (e.g. `lc_200_number_of_islands_2_bfs_iterative.py`).
+   `_bfs_recursive` is rare, but follows the same pattern. The suffix is lowercase like the rest of the name, and comes right after the problem name. A `_2` (or `_3`, ...) for another way of writing the same search and style goes after it, at the very end, so every version with the same search and style sorts together (e.g. `lc_145_binary_tree_postorder_traversal_dfs_iterative_2.py`, next to `lc_145_binary_tree_postorder_traversal_dfs_iterative.py`).
 
 9. **Response format**
 
@@ -493,6 +517,7 @@ if __name__ == "__main__":
    * optimize
    * refactor the algorithm
    * replace the approach
+   * expand `NOT (a and b)` into `not a or not b` in a comment or a print: keep the original check with `NOT (...)` around it
    * swap the push order of an iterative DFS to get the usual preorder / inorder / postorder: keep the original order, and state the REAL order with `!!!` comments and the swapped alternative as code (step 3)
    * "fix" an original quirk into the usual interview form (explain it and show the usual form in a comment instead, as in step 3)
    * change data structures beyond mapping them to their Python equivalents

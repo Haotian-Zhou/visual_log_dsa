@@ -229,7 +229,8 @@ public class Lc145_BinaryTreePostorderTraversal_DFS_Iterative {
         // The stack is last in, first out, so the left child (pushed last) is handled first,
         // then the right child, then the node itself: left, right, node = postorder.
         // stack and visit are two stacks that are always pushed and popped together, so the
-        // top of visit is always the flag of the node on top of stack.
+        // top of visit is always the flag of the node on top of stack. (One stack of
+        // record Pair(node, visited) does the same job; see the Java note at visit.)
         // A missing child is pushed as null and simply skipped when popped (cur == null).
         // Every node comes after all the nodes below it, and the root is always last (Test 7).
         // Time: O(n): each node is pushed twice (once with false, once with true) and each
@@ -252,6 +253,15 @@ public class Lc145_BinaryTreePostorderTraversal_DFS_Iterative {
             // Original code: Stack<Boolean> visit = new Stack<>();
             // Java note: visit only ever holds true or false, never null, so the usual
             // ArrayDeque works here.
+            // Java note: two stacks pushed and popped in step can be one stack of records:
+            //     record Pair(TreeNode node, boolean visited) {}
+            //     Deque<Pair> stack = new ArrayDeque<>();
+            //     stack.push(new Pair(root, false));
+            //     Pair current = stack.pop();   // current.node(), current.visited()
+            // Each node travels with its own flag, so the two can never get out of step, each
+            // push is one line instead of two, and a null node inside a Pair still lets
+            // ArrayDeque be used (the stack never holds a bare null).
+            // Lc145_..._DFS_Iterative_2 solves the problem this way.
             Deque<Boolean> visit = new ArrayDeque<>();
             System.out.println("Deque<Boolean> visit = new ArrayDeque<>()");
             System.out.println("  stack: nodes to handle; visit: one flag per node,"
