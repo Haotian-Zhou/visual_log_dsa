@@ -7,7 +7,7 @@ public class Lc1448_CountGoodNodesInBinaryTree_DFS_Iterative {
     // Print-only helper: shows one stack entry as (node value, maxVal), e.g. (4, 3).
     // It does NOT take part in the solution logic; it only builds text to print.
     private static String pairText(Pair pair) {
-        return "(" + pair.treeNode().val + ", " + pair.maxVal() + ")";
+        return "(" + pair.node().val + ", " + pair.maxVal() + ")";
     }
 
     // Print-only helper: shows the stack of (node, maxVal) pairs, top of the stack first,
@@ -224,8 +224,8 @@ public class Lc1448_CountGoodNodesInBinaryTree_DFS_Iterative {
 
     // One stack entry: a tree node, and the biggest value on the path above it.
     // Java note: a record is a small class with named, read-only fields. It replaces the Python
-    // list [node, maxVal], so node[0] becomes node.treeNode() and node[1] becomes node.maxVal().
-    record Pair(TreeNode treeNode, int maxVal) {
+    // list [node, maxVal]: node[0] and node[1] become fields with names, node and maxVal.
+    record Pair(TreeNode node, int maxVal) {
     }
 
     static class Solution {
@@ -312,22 +312,28 @@ public class Lc1448_CountGoodNodesInBinaryTree_DFS_Iterative {
             while (!stack.isEmpty()) {
                 System.out.println("\n=== num = " + num + ", stack (top first): " + stackToString(stack) + " ===");
 
-                // The name node is kept from the original: it is the whole pair, not just the tree
-                // node. node.treeNode() is the tree node (Python's node[0]), node.maxVal() is the
-                // biggest value above it (Python's node[1]).
-                Pair node = stack.pop();
-                System.out.println("Pair node = stack.pop()");
-                System.out.println("  popped " + pairText(node) + ": node.treeNode() = " + node.treeNode().val
-                        + ", node.maxVal() = " + node.maxVal());
-                System.out.println("  path from the root: " + pathTo(root, node.treeNode()));
+                // Python: node = stack.pop()
+                // In the Python, node is the whole pair: node[0] is the tree node and node[1] is
+                // the biggest value above it. Here the pair is taken out first and then read field
+                // by field, so the lines below can say node and maxVal.
+                Pair pair = stack.pop();
+                TreeNode node = pair.node();
+                // No "int" here: maxVal is already declared above the loop. The value left in it by
+                // the pass before may belong to a different path, so it is overwritten, never used.
+                maxVal = pair.maxVal();
+                System.out.println("Pair pair = stack.pop()");
+                System.out.println("TreeNode node = pair.node()");
+                System.out.println("maxVal = pair.maxVal()");
+                System.out.println("  popped " + pairText(pair) + ": node = " + node.val + ", maxVal = " + maxVal);
+                System.out.println("  path from the root: " + pathTo(root, node));
                 System.out.println("  stack (top first): " + stackToString(stack));
 
                 // Original-code quirk: this check is always true. The root was checked above, and
                 // the ifs below push only real children, so no pair ever holds a null node.
                 // It costs nothing and changes nothing.
                 // Usual interview form: leave this if out and run its body directly.
-                if (node.treeNode() != null) {
-                    System.out.println("node.treeNode() != null");
+                if (node != null) {
+                    System.out.println("node != null");
                     System.out.println("  always true here: only real nodes are pushed");
 
                     // >= (not >) matters when the two values are equal:
@@ -336,13 +342,13 @@ public class Lc1448_CountGoodNodesInBinaryTree_DFS_Iterative {
                     //  - A good node only needs nothing BIGGER above it, so a tie is good.
                     //  - With >, Test 2 would return 1 (only node 4), not 3.
                     // >>> PREORDER VISIT: the node is checked here, before any node below it <<<
-                    if (node.treeNode().val >= node.maxVal()) {
-                        System.out.println("node.treeNode().val >= node.maxVal()");
-                        if (node.treeNode().val > node.maxVal()) {
-                            System.out.println("  " + node.treeNode().val + " > " + node.maxVal()
+                    if (node.val >= maxVal) {
+                        System.out.println("node.val >= maxVal");
+                        if (node.val > maxVal) {
+                            System.out.println("  " + node.val + " > " + maxVal
                                     + ": bigger than everything above it -> GOOD");
                         } else {
-                            System.out.println("  " + node.treeNode().val + " == " + node.maxVal()
+                            System.out.println("  " + node.val + " == " + maxVal
                                     + ": a tie, nothing above it is bigger -> GOOD");
                         }
                         num += 1;
@@ -350,48 +356,47 @@ public class Lc1448_CountGoodNodesInBinaryTree_DFS_Iterative {
                         System.out.println("  num: " + (num - 1) + " -> " + num);
                     } else {
                         // Print-only: why the node is not counted
-                        System.out.println("node.treeNode().val < node.maxVal()");
-                        System.out.println("  " + node.treeNode().val + " < " + node.maxVal()
+                        System.out.println("node.val < maxVal");
+                        System.out.println("  " + node.val + " < " + maxVal
                                 + ": a bigger value is above it -> NOT good, num stays " + num);
                     }
 
-                    // The maximum for this node's children. It is computed from the popped pair
-                    // (node.maxVal()), never from the old value left in maxVal by the pass before:
-                    // that pass may have been on a different path.
-                    maxVal = Math.max(node.treeNode().val, node.maxVal());
-                    System.out.println("maxVal = Math.max(node.treeNode().val, node.maxVal()) = Math.max("
-                            + node.treeNode().val + ", " + node.maxVal() + ") = " + maxVal);
-                    System.out.println("  maxVal = " + maxVal + " for the children of node " + node.treeNode().val);
+                    // From here on maxVal includes this node: it is the maximum for its children.
+                    // Python: maxVal = max(node[0].val, node[1])
+                    maxVal = Math.max(node.val, maxVal);
+                    System.out.println("maxVal = Math.max(node.val, maxVal) = Math.max(" + node.val + ", "
+                            + pair.maxVal() + ") = " + maxVal);
+                    System.out.println("  maxVal = " + maxVal + " for the children of node " + node.val);
 
                     // !!! RIGHT is pushed FIRST so LEFT is ON TOP and popped FIRST: !!!
                     // !!! NODE -> LEFT -> RIGHT (usual preorder).                   !!!
-                    if (node.treeNode().right != null) {
-                        System.out.println("node.treeNode().right != null");
-                        // As one line: stack.push(new Pair(node.treeNode().right, maxVal));
-                        Pair rightPair = new Pair(node.treeNode().right, maxVal);
+                    if (node.right != null) {
+                        System.out.println("node.right != null");
+                        // As one line: stack.push(new Pair(node.right, maxVal));
+                        Pair rightPair = new Pair(node.right, maxVal);
                         stack.push(rightPair);
-                        System.out.println("stack.push(new Pair(node.treeNode().right, maxVal))");
+                        System.out.println("stack.push(new Pair(node.right, maxVal))");
                         System.out.println("  pushed " + pairText(rightPair) + ": the right child of node "
-                                + node.treeNode().val);
+                                + node.val);
                         System.out.println("  stack (top first): " + stackToString(stack));
                     } else {
                         // Print-only: why nothing is pushed
-                        System.out.println("node.treeNode().right == null");
-                        System.out.println("  node " + node.treeNode().val + " has no right child: nothing to push");
+                        System.out.println("node.right == null");
+                        System.out.println("  node " + node.val + " has no right child: nothing to push");
                     }
-                    if (node.treeNode().left != null) {
-                        System.out.println("node.treeNode().left != null");
-                        // As one line: stack.push(new Pair(node.treeNode().left, maxVal));
-                        Pair leftPair = new Pair(node.treeNode().left, maxVal);
+                    if (node.left != null) {
+                        System.out.println("node.left != null");
+                        // As one line: stack.push(new Pair(node.left, maxVal));
+                        Pair leftPair = new Pair(node.left, maxVal);
                         stack.push(leftPair);
-                        System.out.println("stack.push(new Pair(node.treeNode().left, maxVal))");
+                        System.out.println("stack.push(new Pair(node.left, maxVal))");
                         System.out.println("  pushed " + pairText(leftPair) + ": the left child of node "
-                                + node.treeNode().val + " (on top: popped next)");
+                                + node.val + " (on top: popped next)");
                         System.out.println("  stack (top first): " + stackToString(stack));
                     } else {
                         // Print-only: why nothing is pushed
-                        System.out.println("node.treeNode().left == null");
-                        System.out.println("  node " + node.treeNode().val + " has no left child: nothing to push");
+                        System.out.println("node.left == null");
+                        System.out.println("  node " + node.val + " has no left child: nothing to push");
                     }
                 }
                 System.out.println("  end of pass: num = " + num + ", stack (top first): " + stackToString(stack));
@@ -409,7 +414,7 @@ public class Lc1448_CountGoodNodesInBinaryTree_DFS_Iterative {
 
     /*
     // Java Solution
-    record Pair(TreeNode treeNode, int maxVal) {}
+    record Pair(TreeNode node, int maxVal) {}
 
     class Solution {
         public int goodNodes(TreeNode root) {
@@ -422,17 +427,19 @@ public class Lc1448_CountGoodNodesInBinaryTree_DFS_Iterative {
             stack.push(new Pair(root, maxVal));
 
             while (!stack.isEmpty()) {
-                Pair node = stack.pop();
-                if (node.treeNode() != null) {
-                    if (node.treeNode().val >= node.maxVal()) {
+                Pair pair = stack.pop();
+                TreeNode node = pair.node();
+                maxVal = pair.maxVal();
+                if (node != null) {
+                    if (node.val >= maxVal) {
                         num += 1;
                     }
-                    maxVal = Math.max(node.treeNode().val, node.maxVal());
-                    if (node.treeNode().right != null) {
-                        stack.push(new Pair(node.treeNode().right, maxVal));
+                    maxVal = Math.max(node.val, maxVal);
+                    if (node.right != null) {
+                        stack.push(new Pair(node.right, maxVal));
                     }
-                    if (node.treeNode().left != null) {
-                        stack.push(new Pair(node.treeNode().left, maxVal));
+                    if (node.left != null) {
+                        stack.push(new Pair(node.left, maxVal));
                     }
                 }
             }

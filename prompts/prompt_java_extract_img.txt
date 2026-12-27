@@ -14,15 +14,26 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
    * I am preparing for Java coding interviews, so the Java must be idiomatic, interview-quality Java.
    * **Style preference: explicit over compact.** Write step-by-step Java using the basic collection methods (`get`, `put`, `getOrDefault`, `containsKey`, `remove`, `add`, `offer`, `poll`, `peek`, `push`, `pop`) and plain `for` loops. Avoid compact functional shortcuts: no `merge`, `putIfAbsent`, `compute`, `computeIfAbsent`, `computeIfPresent`, `forEach` with a lambda, streams, method references (`Integer::sum`, `Arrays::toString`), `Comparator.comparing...` chains, or `var`. Lambdas are allowed only for comparators, where Java has no simpler option. When a shorter built-in alternative exists, you may name it in a `// Java note:` comment so I learn it (for example `// Java note: same as count.merge(task, 1, Integer::sum)`), but the code itself uses the explicit form. One exception: converting a list of objects to an array uses the one-line `list.toArray(new T[list.size()])` form (see the mappings below).
    * **Ternary expressions (`cond ? a : b`) are allowed** for a simple choice between two values, which is common and normal in Java interview code, e.g. `int max = a > b ? a : b;`, `res += c == '(' ? 1 : -1;`, or a two-field comparator. Use `if` / `else` instead when a branch runs statements or has side effects (`push`, `pop`, `put`, `l++`, ...), and never nest ternaries (`a ? b : c ? d : e`). Watch boxing: `cond ? map.get(k) : 0` unboxes the `Integer` and throws `NullPointerException` when `get` returns `null`.
-   * **Keep the original names.** Use the original variable names (`l`, `r`, `res`, `threeSum`, ...), even when a local variable has the same name as the method, so every Java line can be matched to the Python version. If a name clash looks surprising, explain it in a `// Java note:`.
-   * **Follow Java naming conventions in Java code**, never lower snake_case:
+   * **Keep the original names, in Java's case.** Use the original variable names (`l`, `r`, `res`, `threeSum`, ...), written in camelCase (next rule), even when a local variable has the same name as the method, so every Java line can be matched to the Python version. If a name clash looks surprising, explain it in a `// Java note:`.
+   * **!!! Java variables are ALWAYS camelCase, no matter how the original code writes them !!!** The original decides which WORDS are in a name; Java decides the CASE. Never copy a name's case or run-together spelling from the original:
+
+     | Original Python | Java | Python shown in this file |
+     |---|---|---|
+     | `max_val` | `maxVal` | `max_val` |
+     | `maxval` | `maxVal` | `max_val` |
+     | `maxVal` | `maxVal` | `max_val` |
+     | `MaxVal` | `maxVal` | `max_val` |
+     | `l`, `res`, `node` | the same | the same |
+
+     This holds everywhere Java names appear: the solution, record components, parameters, helpers, tests, comments, the log text (`"maxVal = "`), and the clean Java copy (step 6). Follow all the Java naming conventions, never lower snake_case:
      * **camelCase:** variables, parameters, non-constant fields, and methods (`timeToTarget`, `maxLen`, `carFleet()`).
      * **PascalCase:** classes, interfaces, enums, and records (`Solution`, `ListNode`, `TreeNode`).
      * **UPPER_SNAKE_CASE:** `static final` constants only (`MOD`, `MAX_N`, `DIRECTIONS`). A Python module-level or class-level constant such as `MOD = 10**9 + 7` becomes `static final int MOD = 1_000_000_007;`.
-     * Convert original names word for word into the right case (`time_to_target` → `timeToTarget`, `max_len` → `maxLen`, `class_name` → `ClassName`) and keep everything else about the name, so each Java line can still be matched to the original.
+     * Convert original names word for word into the right case (`time_to_target` → `timeToTarget`, `max_len` → `maxLen`, `class_name` → `ClassName`) and keep everything else about the name, so each Java line can still be matched to the original. When the original runs two words together (`maxval`, `minval`, `maxlen`), split them at the word: `maxVal`, `minVal`, `maxLen`. A name that is one word in normal English stays one word (`subtree`, `prefix`, `index`).
      * The first time a converted name appears, put the original Python line in a `// Python:` comment above it and add a one-line `// Java note:` naming the conversion, e.g. `// Java note: Java names use camelCase, so Python's time_to_target becomes timeToTarget.`
-     * `// Python:` comments and the Python block comment keep the original names, since they show the Python code.
-     * The one exception is the outer public class: it follows the `Lc<num>_<PascalCaseName>` file-name convention in step 9, so it must match the file name.
+     * **The Python shown in this file is ALWAYS snake_case**, also when the original Python is not: in `// Python:` comments and in the Python block (step 6), rename its variables, parameters and nested functions (`maxVal` or `maxval` → `max_val`, `charSet` → `char_set`). Change names only, never the code around them, and use the same name in the comments and the block. When a name was changed, say so once in the conversion note, so I can find it in my screenshot: `// Java note: Java names use camelCase, so Python's max_val becomes maxVal (the original code writes maxval).`
+     * Exceptions for the Python: classes stay PascalCase, constants stay UPPER_SNAKE_CASE, and the LeetCode signature (the method and parameter names of `class Solution` and of design-problem classes, e.g. `goodNodes`, `numCourses`) stays exactly as in LeetCode's Python template, so it can be pasted into LeetCode.
+     * The one exception for the Java is the outer public class: it follows the `Lc<num>_<PascalCaseName>` file-name convention in step 9, so it must match the file name.
    * **Show the original line when the Java looks different.** When a Java line has a different shape from the original line (enumerate, tuple assignment, slicing, comprehensions, ...), put the original in a `// Python:` comment directly above it, e.g. `// Python: l, r = i + 1, len(nums) - 1`. Lines that translate one-to-one do not need one.
    * Follow these mappings:
      * dict → `HashMap`. `d.get(k, default)` → `map.getOrDefault(k, default)`. `k in d` → `map.containsKey(k)`.
@@ -81,7 +92,18 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
        Use a `record` only if a String key cannot do the job, e.g. the code must read the tuple's parts back out of the keys. Never use `int[]` as a HashMap key or HashSet element, because arrays compare by reference.
      * **Pairs: always a `record`.** When the solution needs a pair of values that is not a map key (e.g. a stack or queue of `(node, depth)`, or `(value, timestamp)` entries), and whenever the original uses `Pair` (`javafx.util.Pair`, which only LeetCode's judge provides, not the standard JDK), use a one-line nested record with named components, e.g. `record Pair(TreeNode node, int depth) {}` or `record Pair(String value, int timestamp) {}`:
        * Name the components by what they hold, and use primitive types where the value is a number (`int depth`, not `Integer`).
-       * Build it with `new Pair(node, depth + 1)` (no `<>`: a record is not generic) and read it with the accessors (`current.node()`, `current.depth()`).
+       * Build it with `new Pair(node, depth + 1)` (no `<>`: a record is not generic).
+       * **Take the pair out, then read every field into a named variable at once.** Call the entry `pair` and a tree-node component `node`, so the rest of the loop reads `node.val` and `maxVal`, never `pair.node().val` or `pair.maxVal()`:
+         ```java
+         record Pair(TreeNode node, int maxVal) {}
+
+         Pair pair = q.poll();            // or stack.pop()
+         TreeNode node = pair.node();
+         int maxVal = pair.maxVal();
+         ```
+         - Do the same when the original never unpacks the entry and reads it by index (Python `node = stack.pop()`, then `node[0].val` and `node[1]`): `node[0]` becomes `node` and `node[1]` becomes `maxVal`. Keep the original line in a `// Python:` comment, and say which index is which field.
+         - When the original already declares a variable with that name above the loop (LeetCode 1448, iterative DFS: `maxVal = root.val`), Java cannot declare it again inside the loop. Assign it without the type (`maxVal = pair.maxVal();`), and say in a comment that the value left by the pass before is overwritten.
+         - The result must stay the same as the original. If the original still needs the old value of that variable after the entry is taken out, give the field's variable another name.
        * When the original is Java with `Pair`, this changes its `new Pair<>(...)`, `getKey()` and `getValue()` lines. Keep each changed line in a comment marked `Original code:` directly above, and add one `// Java note:` where the record is declared: `javafx.util.Pair` exists only on LeetCode, and a record is standard Java (16+), with named fields and no boxing.
        * Put the record with the node classes (step 8). The clean Java copy (step 6) includes it, since the solution now defines it.
        * Map keys keep the `String` key rule above, and heap entries of numbers keep `int[]`.
@@ -91,7 +113,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
        //     record Pair(TreeNode node, boolean visited) {}
        //     Deque<Pair> stack = new ArrayDeque<>();
        //     stack.push(new Pair(root, false));
-       //     Pair current = stack.pop();   // current.node(), current.visited()
+       //     Pair pair = stack.pop();   // pair.node(), pair.visited()
        // Each node travels with its own flag, so the two can never get out of step.
        ```
        If a file in the repo already solves the problem that way, name it (e.g. `Lc145_..._DFS_Iterative_2`).
@@ -1108,7 +1130,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
 
    **(b) Python version**, right below the clean Java copy, containing a Python version of the same algorithm:
 
-   * If the screenshot is Python: the extracted original code (with only OCR fixes).
+   * If the screenshot is Python: the extracted original code, with only OCR fixes and its names changed to snake_case (step 2: `maxval` / `maxVal` → `max_val`; the LeetCode signature stays).
    * If the screenshot is another language: a faithful Python translation of the exact same algorithm.
    * Format:
      /*
@@ -1259,10 +1281,12 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
    You may only:
 
    * fix obvious OCR/syntax mistakes
+   * change the case of names: camelCase in the Java, snake_case in the Python shown in comments (step 2)
    * translate to Java using the closest equivalent data structures and the explicit style rules in step 2
    * split a chained assignment into one statement per assignment, keeping the original line in a comment (step 2)
    * replace `Stack` or a `LinkedList`-based queue with `ArrayDeque`, keeping the original line in a comment (step 2)
    * replace `javafx.util.Pair` with a `record`, keeping each changed line in a comment (step 2)
+   * read a pair's fields into named variables right after it is taken out of the stack or queue, instead of using `node[0]` / `node[1]` or the accessors throughout (step 2)
    * improve formatting/indentation
    * add beginner-friendly comments, `// Java note:` comments, `// Python:` comments, and `// Original-code quirk:` comments
    * add useful `System.out.println()` statements for visualization, following the log format in step 5
@@ -1290,7 +1314,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
 
    When I ask you to update an existing solution file to follow this prompt (instead of creating one from a screenshot):
 
-   * Go through every step of this prompt and bring the file in line with it. The solution code stays exactly as it is (step 11): change only comments, prints, print-only code, print helpers, the comment blocks of step 6, and tests.
+   * Go through every step of this prompt and bring the file in line with it. The solution code stays exactly as it is (step 11), except for names that break the naming rules of step 2: change only those names, comments, prints, print-only code, print helpers, the comment blocks of step 6, and tests.
    * Keep the existing tests and their expected outputs. Add tests only where step 7 has a gap: the smallest test through the common branches, the rare-branch tests, a `Best test to start with:` test, and a test for every situation of a branch.
    * Tests may be renumbered so the rare-branch tests sit together below their explanation block. Update the suggested-order line, the `Test N.` labels, and every comment that names a test number to match.
    * Make Test 1 the only active test, even when the file currently runs a different one.

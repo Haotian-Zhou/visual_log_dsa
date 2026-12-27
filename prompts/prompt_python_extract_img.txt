@@ -19,13 +19,13 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
      * `c - 'a'` on a char → `ord(c) - ord('a')`.
      * Java `/` and `%` truncate toward zero, while Python `//` and `%` round toward negative infinity. When operands can be negative, use `int(a / b)` instead of `a // b`, and `a - b * int(a / b)` instead of `a % b`, to keep the original behaviour.
      * Java `int` overflow does not happen in Python. If the original relies on overflow (rare), say so in a comment.
-   * **Follow Python conventions (PEP 8) in Python code**, the same way the Java prompt makes Java code follow Java conventions. This applies whatever language the original is in, including a Python original that uses camelCase names.
+   * **!!! Python variables are ALWAYS snake_case, no matter how the original code writes them !!!** This includes a Python original that uses camelCase (`maxVal`) or run-together names (`maxval`): both become `max_val`. The original decides which WORDS are in a name; Python decides the CASE. It holds everywhere Python names appear: the solution, helpers, tests, comments, the log text, and the clean Python copy (step 6). Follow the Python conventions (PEP 8), the same way the Java prompt makes Java code follow Java conventions:
      * **snake_case:** variables, parameters, functions, and methods (`s1_count`, `max_len`, `time_to_target`, `indexed_view()`).
      * **PascalCase:** classes (`Solution`, `ListNode`, `TreeNode`, `LRUCache`).
      * **UPPER_SNAKE_CASE:** module-level constants only (`MOD = 10**9 + 7`, `DIRECTIONS`). A Java `static final` constant stays UPPER_SNAKE_CASE.
-     * Convert original names word for word into the right case (`s1Count` → `s1_count`, `charSet` → `char_set`, `maxLen` → `max_len`) and keep everything else about the name, including short names such as `l`, `r`, `i`, `res`, so each Python line can still be matched to the original.
+     * Convert original names word for word into the right case (`s1Count` → `s1_count`, `charSet` → `char_set`, `maxLen` → `max_len`) and keep everything else about the name, including short names such as `l`, `r`, `i`, `res`, so each Python line can still be matched to the original. When the original runs two words together (`maxval`, `minval`), split them at the word: `max_val`, `min_val`. A name that is one word in normal English stays one word (`subtree`, `prefix`, `index`).
      * The first time a converted name appears, put the original line in a comment directly above it, named after the source language (`# Java: int[] s1Count = new int[26];`, or `# Original: charSet = set()` for a Python original), and add a one-line comment naming the conversion, e.g. `# Python names use snake_case, so s1Count becomes s1_count.`
-     * Comments that show the original code (`# Java:` / `# Original:`) and the Java docstring in step 6 keep the original names, since they show that code.
+     * `# Original:` comments keep the original names, since they show what was renamed. `# Java:` comments and the Java docstring in step 6 always use Java's camelCase, even when the original Java does not.
      * The one exception is the LeetCode signature: the method names and parameter names of `class Solution` (and of design-problem classes) stay exactly as in LeetCode's Python template (`def checkInclusion(self, s1: str, s2: str) -> bool:`, `def canFinish(self, numCourses: int, ...)`), so the solution can be pasted into LeetCode unchanged. Local variables inside those methods still use snake_case.
      * Other PEP 8 layout: 4-space indentation, two blank lines between top-level definitions, spaces around operators and after commas, `True` / `False` / `None`, and `is None` / `is not None` for None checks.
      * When translating, use the idiomatic Python form of each line (`x == null` → `x is None`, `stack.isEmpty()` → `not stack`, `for (char c : s.toCharArray())` → `for c in s:`). For a Python original, change only names and layout; keep its expressions as written (e.g. do not change `len(stack) == 0` to `not stack`). Conventions never change what the code does.
@@ -374,7 +374,7 @@ Given the attached LeetCode solution screenshot (the code may be written in Pyth
      * Write full types (e.g. `Map<Character, Integer> count = new HashMap<>();`), never `var`.
      * Use `ArrayDeque`, never `Stack`, for stacks and queues.
      * Convert a list of objects to an array with the standard one-liner, e.g. `List<int[]>` → `int[][]` with `return res.toArray(new int[res.size()][]);`. A `List<Integer>` → `int[]` still needs a plain for loop, because `toArray` only gives `Integer[]`.
-     * Use Java conventions: camelCase for variables and methods, PascalCase for classes. Convert the Python snake_case names word for word (`s1_count` → `s1Count`, `max_len` → `maxLen`).
+     * Use Java conventions: camelCase for variables and methods, PascalCase for classes. Convert the Python names word for word (`s1_count` → `s1Count`, `max_len` → `maxLen`), always to camelCase, no matter how the original writes them (`maxval` → `maxVal`).
    * Format:
      """
      // Java Solution
@@ -502,6 +502,7 @@ if __name__ == "__main__":
    You may only:
 
    * fix obvious OCR/syntax mistakes
+   * change the case of names: snake_case in the Python, camelCase in the Java translation (step 2)
    * translate to Python using the closest equivalent data structures (step 2)
    * improve formatting/indentation
    * add beginner-friendly comments, `# Original-code quirk:` comments, and `# Java:` (or other source-language) comments
@@ -536,7 +537,7 @@ if __name__ == "__main__":
 
    When I ask you to update an existing solution file to follow this prompt (instead of creating one from a screenshot):
 
-   * Go through every step of this prompt and bring the file in line with it. The solution code stays exactly as it is (step 10): change only comments, prints, print-only code, print helpers, the docstring blocks of step 6, and tests.
+   * Go through every step of this prompt and bring the file in line with it. The solution code stays exactly as it is (step 10), except for names that break the naming rules of step 2: change only those names, comments, prints, print-only code, print helpers, the docstring blocks of step 6, and tests.
    * Keep the existing tests and their expected outputs. Add tests only where step 7 has a gap: the smallest test through the common branches, the rare-branch tests, a `Best test to start with:` test, and a test for every situation of a branch.
    * Tests may be renumbered so the rare-branch tests sit together below their explanation block. Update the suggested-order line, the `Test N.` labels, and every comment that names a test number to match.
    * Make Test 1 the only active test, even when the file currently runs a different one.

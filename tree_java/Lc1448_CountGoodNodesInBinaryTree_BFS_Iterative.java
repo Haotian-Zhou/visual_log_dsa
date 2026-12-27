@@ -4,23 +4,23 @@ import java.util.*;
 
 public class Lc1448_CountGoodNodesInBinaryTree_BFS_Iterative {
 
-    // Print-only helper: shows a maxval, with the starting value Integer.MIN_VALUE
+    // Print-only helper: shows a maxVal, with the starting value Integer.MIN_VALUE
     // (-2147483648) written as MIN_VALUE so it is easy to spot.
     // It does NOT take part in the solution logic; it only builds text to print.
-    private static String maxText(int maxval) {
-        if (maxval == Integer.MIN_VALUE) {
+    private static String maxText(int maxVal) {
+        if (maxVal == Integer.MIN_VALUE) {
             return "MIN_VALUE";
         }
-        return String.valueOf(maxval);
+        return String.valueOf(maxVal);
     }
 
-    // Print-only helper: shows one queue entry as (node value, maxval), e.g. (4, 3).
+    // Print-only helper: shows one queue entry as (node value, maxVal), e.g. (4, 3).
     // It does NOT take part in the solution logic; it only builds text to print.
     private static String pairText(Pair pair) {
-        return "(" + pair.node().val + ", " + maxText(pair.maxval()) + ")";
+        return "(" + pair.node().val + ", " + maxText(pair.maxVal()) + ")";
     }
 
-    // Print-only helper: shows the queue of (node, maxval) pairs, front of the queue first,
+    // Print-only helper: shows the queue of (node, maxVal) pairs, front of the queue first,
     // e.g. [(1, 3), (4, 3)]. An empty queue shows as [].
     // It does NOT take part in the solution logic; it only builds text to print.
     // Java note: iterating a queue gives its elements from front to back.
@@ -235,7 +235,8 @@ public class Lc1448_CountGoodNodesInBinaryTree_BFS_Iterative {
     // One queue entry: a tree node, and the biggest value on the path above it.
     // Java note: a record is a small class with named, read-only fields. It replaces the Python
     // tuple (node, maxval).
-    record Pair(TreeNode node, int maxval) {
+    // Java note: Java names use camelCase, so Python's maxval becomes maxVal.
+    record Pair(TreeNode node, int maxVal) {
     }
 
     static class Solution {
@@ -249,30 +250,64 @@ public class Lc1448_CountGoodNodesInBinaryTree_BFS_Iterative {
         // the same value. The "path from the root" line
         // in the log shows which one it is.
         //
-        // A pair is written (node, maxval), e.g. (4, 3) is node 4 with 3 as the biggest value
+        // A pair is written (node, maxVal), e.g. (4, 3) is node 4 with 3 as the biggest value
         // above it.
         //
         // ================ TRAVERSAL: BFS, iterative, LEVEL ORDER ================
         //   Search: Breadth-First Search (BFS): one whole level at a time, top to bottom.
-        //   Style:  iterative: a queue of (node, maxval) pairs.
+        //   Style:  iterative: a queue of (node, maxVal) pairs.
         //   Order:  LEVEL ORDER: children are added at the BACK and nodes are taken from the
         //           FRONT (first in, first out). The left child is added first, so each level is
         //           read left to right. Test 1 visits 3, 1, 4, 3, 1, 5.
-        //           There is no inner "for each node of this level" loop: this problem never
-        //           needs to know where a level ends.
-        //   Does the order matter here? No: each node carries its own maxval, so any order that
+        //   !!! STILL LEVEL ORDER, even with no inner "for each node of this level" loop: !!!
+        //           see the block below.
+        //   Does the order matter here? No: each node carries its own maxVal, so any order that
         //           visits every node once gives the same count.
         //   Compare: ..._DFS_Recursive and ..._DFS_Iterative both check the nodes in PREORDER
         //           (Test 1: 3, 1, 3, 4, 1, 5).
         // =========================================================================
         //
-        // Classic algorithm: Breadth-First Search (BFS) with a queue of (node, maxval) pairs.
+        // ======= !!! WHY THERE IS NO for LOOP FOR EACH LEVEL !!! =======
+        // !!! The QUEUE makes the level order. The for loop only shows WHERE A LEVEL ENDS. !!!
+        //
+        // Why the queue is enough: children go to the BACK, so every node of level 1 is taken
+        // out before any node of level 2. Test 1 (node values only):
+        //     take 3, add 1 and 4    queue: [1, 4]
+        //     take 1, add 3          queue: [4, 3]      <- two levels mixed: 4 (level 1), 3 (level 2)
+        //     take 4, add 1 and 5    queue: [3, 1, 5]
+        //     take 3, then 1, then 5: they have no children, so nothing is added
+        // The order is still level by level, but in the mixed queue the code cannot tell where
+        // level 1 ends.
+        //
+        // What the for loop would add: the SAME visit order, plus one place to do something
+        // once per level:
+        //     while (!q.isEmpty()) {
+        //         int size = q.size();    // number of nodes on this level
+        //         for (int i = 0; i < size; i++) {
+        //             Pair pair = q.poll();
+        //             // check the node, add its children
+        //         }
+        //         // here, one whole level is finished
+        //     }
+        //
+        // Ask yourself: "Do I need to do something ONCE PER LEVEL?"
+        //   YES -> use the for loop:
+        //       LeetCode 102 (Level Order Traversal): each level goes in its own list.
+        //       LeetCode 104 (Maximum Depth): add 1 after each level (not needed when each node
+        //           is stored with its depth).
+        //       LeetCode 199 (Right Side View): the last node of each level.
+        //   NO  -> the plain while loop is enough:
+        //       LeetCode 1448 (this one): whether a node is good depends only on the path above
+        //           it, and that answer travels with the node as maxVal. Its level is never used.
+        // ===============================================================
+        //
+        // Classic algorithm: Breadth-First Search (BFS) with a queue of (node, maxVal) pairs.
         // Main idea: to know whether a node is good, only one number is needed: the biggest value
         // on the path above it. That number waits in the queue together with its node.
-        // !!! EACH NODE CARRIES ITS OWN maxval, because the maximum belongs to ONE PATH: !!!
+        // !!! EACH NODE CARRIES ITS OWN maxVal, because the maximum belongs to ONE PATH: !!!
         //   In a queue, neighbours come from different paths. In Test 4 ([2, 9, 3]), 9 is visited
         //   just before 3, but 9 is not above 3. Node 3 comes off the queue with its own
-        //   maxval = 2, so it is good. With one shared running maximum, node 3 would be compared
+        //   maxVal = 2, so it is good. With one shared running maximum, node 3 would be compared
         //   with 9 and the answer would be 2 (wrong: 3).
         // Time: O(n): each node is added and taken out once.
         // Space: O(w), w = the most nodes on one level: the queue holds at most one level plus
@@ -309,8 +344,10 @@ public class Lc1448_CountGoodNodesInBinaryTree_BFS_Iterative {
             System.out.println("  queue (front first): " + queueToString(q));
 
             System.out.println("while (!q.isEmpty()) {");
-            System.out.println("  each pass takes one (node, maxval) pair, checks the node, and adds its real"
+            System.out.println("  each pass takes one (node, maxVal) pair, checks the node, and adds its real"
                     + " children with the updated maximum");
+            // !!! One pass = ONE NODE, not one level. No for loop is needed: the queue already gives !!!
+            // !!! level order, and nothing here has to happen once per level.                       !!!
             while (!q.isEmpty()) {
                 System.out.println("\n=== res = " + res + ", queue (front first): " + queueToString(q) + " ===");
 
@@ -319,28 +356,28 @@ public class Lc1448_CountGoodNodesInBinaryTree_BFS_Iterative {
                 // is taken out first and then read field by field.
                 Pair pair = q.poll();
                 TreeNode node = pair.node();
-                int maxval = pair.maxval();
+                int maxVal = pair.maxVal();
                 System.out.println("Pair pair = q.poll()");
                 System.out.println("TreeNode node = pair.node()");
-                System.out.println("int maxval = pair.maxval()");
-                System.out.println("  took " + pairText(pair) + " from the front: node = " + node.val + ", maxval = "
-                        + maxText(maxval));
+                System.out.println("int maxVal = pair.maxVal()");
+                System.out.println("  took " + pairText(pair) + " from the front: node = " + node.val + ", maxVal = "
+                        + maxText(maxVal));
                 System.out.println("  path from the root: " + pathTo(root, node));
                 System.out.println("  queue (front first): " + queueToString(q));
 
-                // >= (not >) matters when node.val == maxval:
+                // >= (not >) matters when node.val == maxVal:
                 //  - It happens when an equal value is above the node and nothing is bigger
                 //    (Test 2, the second 3).
                 //  - A good node only needs nothing BIGGER above it, so a tie is good.
                 //  - With >, Test 2 would return 2 (the root and node 4), not 3.
                 // >>> LEVEL ORDER VISIT: the node is checked here, after every node added before it <<<
-                if (node.val >= maxval) {
-                    System.out.println("node.val >= maxval");
-                    if (node.val > maxval) {
-                        System.out.println("  " + node.val + " > " + maxText(maxval)
+                if (node.val >= maxVal) {
+                    System.out.println("node.val >= maxVal");
+                    if (node.val > maxVal) {
+                        System.out.println("  " + node.val + " > " + maxText(maxVal)
                                 + ": bigger than everything above it -> GOOD");
                     } else {
-                        System.out.println("  " + node.val + " == " + maxText(maxval)
+                        System.out.println("  " + node.val + " == " + maxText(maxVal)
                                 + ": a tie, nothing above it is bigger -> GOOD");
                     }
                     res += 1;
@@ -348,19 +385,19 @@ public class Lc1448_CountGoodNodesInBinaryTree_BFS_Iterative {
                     System.out.println("  res: " + (res - 1) + " -> " + res);
                 } else {
                     // Print-only: why the node is not counted
-                    System.out.println("node.val < maxval");
-                    System.out.println("  " + node.val + " < " + maxText(maxval)
+                    System.out.println("node.val < maxVal");
+                    System.out.println("  " + node.val + " < " + maxText(maxVal)
                             + ": a bigger value is above it -> NOT good, res stays " + res);
                 }
 
                 // The children get the maximum of everything above them, including this node.
                 if (node.left != null) {
                     System.out.println("node.left != null");
-                    // As one line: q.offer(new Pair(node.left, Math.max(maxval, node.val)));
-                    Pair leftPair = new Pair(node.left, Math.max(maxval, node.val));
+                    // As one line: q.offer(new Pair(node.left, Math.max(maxVal, node.val)));
+                    Pair leftPair = new Pair(node.left, Math.max(maxVal, node.val));
                     q.offer(leftPair);
-                    System.out.println("q.offer(new Pair(node.left, Math.max(maxval, node.val)))");
-                    System.out.println("  Math.max(" + maxText(maxval) + ", " + node.val + ") = " + leftPair.maxval());
+                    System.out.println("q.offer(new Pair(node.left, Math.max(maxVal, node.val)))");
+                    System.out.println("  Math.max(" + maxText(maxVal) + ", " + node.val + ") = " + leftPair.maxVal());
                     System.out.println("  added " + pairText(leftPair) + ": the left child of node " + node.val);
                     System.out.println("  queue (front first): " + queueToString(q));
                 } else {
@@ -371,11 +408,11 @@ public class Lc1448_CountGoodNodesInBinaryTree_BFS_Iterative {
 
                 if (node.right != null) {
                     System.out.println("node.right != null");
-                    // As one line: q.offer(new Pair(node.right, Math.max(maxval, node.val)));
-                    Pair rightPair = new Pair(node.right, Math.max(maxval, node.val));
+                    // As one line: q.offer(new Pair(node.right, Math.max(maxVal, node.val)));
+                    Pair rightPair = new Pair(node.right, Math.max(maxVal, node.val));
                     q.offer(rightPair);
-                    System.out.println("q.offer(new Pair(node.right, Math.max(maxval, node.val)))");
-                    System.out.println("  Math.max(" + maxText(maxval) + ", " + node.val + ") = " + rightPair.maxval());
+                    System.out.println("q.offer(new Pair(node.right, Math.max(maxVal, node.val)))");
+                    System.out.println("  Math.max(" + maxText(maxVal) + ", " + node.val + ") = " + rightPair.maxVal());
                     System.out.println("  added " + pairText(rightPair) + ": the right child of node " + node.val);
                     System.out.println("  queue (front first): " + queueToString(q));
                 } else {
@@ -398,7 +435,7 @@ public class Lc1448_CountGoodNodesInBinaryTree_BFS_Iterative {
 
     /*
     // Java Solution
-    record Pair(TreeNode node, int maxval) {}
+    record Pair(TreeNode node, int maxVal) {}
 
     class Solution {
         public int goodNodes(TreeNode root) {
@@ -410,17 +447,17 @@ public class Lc1448_CountGoodNodesInBinaryTree_BFS_Iterative {
             while (!q.isEmpty()) {
                 Pair pair = q.poll();
                 TreeNode node = pair.node();
-                int maxval = pair.maxval();
-                if (node.val >= maxval) {
+                int maxVal = pair.maxVal();
+                if (node.val >= maxVal) {
                     res += 1;
                 }
 
                 if (node.left != null) {
-                    q.offer(new Pair(node.left, Math.max(maxval, node.val)));
+                    q.offer(new Pair(node.left, Math.max(maxVal, node.val)));
                 }
 
                 if (node.right != null) {
-                    q.offer(new Pair(node.right, Math.max(maxval, node.val)));
+                    q.offer(new Pair(node.right, Math.max(maxVal, node.val)));
                 }
             }
 
